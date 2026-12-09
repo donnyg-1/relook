@@ -649,7 +649,7 @@ dialog::backdrop{background:rgba(18,20,18,.5);backdrop-filter:blur(4px)}
 <footer>
   <div class="in">
     <div class="fg">
-      <div><img class="logo" src="relook-logo.png" alt="Relook" width="113" height="24" style="margin-bottom:16px"><p class="mut" style="max-width:34ch">Home fixes and insurance for Utah homeowners.</p><p class="mut" style="margin-top:12px"><a href="tel:+18013624928">801-362-4928</a><br><a href="mailto:donavanstrom@gmail.com">donavanstrom@gmail.com</a></p></div>
+      <div><img class="logo" src="relook-logo.png" alt="Relook" width="113" height="24" style="margin-bottom:16px"><p class="mut" style="max-width:34ch">Home fixes and insurance for Utah homeowners.</p><p class="mut" style="margin-top:12px"><a href="tel:+18013624928">801-362-4928</a><br><a href="mailto:donavan@relookrisk.com">donavan@relookrisk.com</a></p></div>
       <div><h4>Homeowners</h4><ul><li><a href="#how">How It Works</a></li><li><a href="#work">What we fix</a></li><li><a href="#care">Home Care</a></li><li><a href="#faq">FAQ</a></li></ul></div>
       <div><h4>Partners</h4><ul><li><a href="#partners">Insurance agents</a></li><li><a href="#" data-start="agent">Refer a client</a></li><li><a href="#" data-start="other">Realtors and lenders</a></li></ul></div>
       <div><h4>Company</h4><ul><li><a href="#about">About</a></li><li><a href="#" data-start>Contact</a></li><li><a href="#" data-legal="Privacy Policy">Privacy Policy</a></li><li><a href="#" data-legal="Terms of Service">Terms of Service</a></li></ul></div>
@@ -694,7 +694,7 @@ dialog::backdrop{background:rgba(18,20,18,.5);backdrop-filter:blur(4px)}
   </form>
 </dialog>
 
-<dialog id="legalDlg" aria-labelledby="lgT"><div class="dlg"><h3 id="lgT">Privacy Policy</h3><p class="mut">This page is being finalized. For questions about how Relook handles your information, call or text 801-362-4928 or email donavanstrom@gmail.com.</p><button class="btn sec" type="button" id="lgX">Close</button></div></dialog>
+<dialog id="legalDlg" aria-labelledby="lgT"><div class="dlg"><h3 id="lgT">Privacy Policy</h3><p class="mut">This page is being finalized. For questions about how Relook handles your information, call or text 801-362-4928 or email donavan@relookrisk.com.</p><button class="btn sec" type="button" id="lgX">Close</button></div></dialog>
 
 <script>
 {
@@ -831,7 +831,7 @@ f.addEventListener("submit", async e => {
   }
   // fallback (for example in a preview without Netlify): send it from the visitor's email app
   const body = [`I am a: ${who}`, `Name: ${v.name}`, `Contact: ${v.phone_or_email}`, `Address: ${v.home_address || "not given"}`, home ? null : `Company: ${v.agency_or_company || "not given"}`, home ? `Situation: ${v.what_happened}` : null, home ? `Renewal date: ${v.renewal_date || "not given"}` : null, file ? `Report: ${file.name} (attached)` : null, v.message ? `\n${v.message}` : null].filter(x => x != null).join("\n");
-  const href = "mailto:donavanstrom@gmail.com?subject=" + encodeURIComponent(home ? "Relook checkup request" : who === "Agent" ? "Relook client referral" : "Relook inquiry") + "&body=" + encodeURIComponent(body);
+  const href = "mailto:donavan@relookrisk.com?subject=" + encodeURIComponent(home ? "Relook checkup request" : who === "Agent" ? "Relook client referral" : "Relook inquiry") + "&body=" + encodeURIComponent(body);
   f.innerHTML = `<div class="done" style="display:grid;gap:14px"><h3>One last step</h3><p class="mut">We couldn't send this automatically. Send it from your email app${file ? `, and attach <b>${esc(file.name)}</b>` : ""}, or text it to 801-362-4928.</p><pre>${esc(body)}</pre>
     <div class="acts"><a class="btn pri" href="${href}">Open in email</a><button class="btn sec" type="button" id="cp">Copy text</button></div></div>`;
   $("cp").addEventListener("click", async ev => { try { await navigator.clipboard.writeText(body); ev.target.textContent = "Copied"; } catch { ev.target.textContent = "Select the text above to copy"; } });
