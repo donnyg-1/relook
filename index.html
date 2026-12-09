@@ -673,22 +673,22 @@ dialog::backdrop{background:rgba(18,20,18,.5);backdrop-filter:blur(4px)}
     <p hidden><label>Leave this empty <input name="bot-field"></label></p>
     <div><h3 id="dlgT">Free coverage checkup</h3><p class="mut" style="margin-top:6px">Tell us about the home. We'll call you back, usually the same business day.</p></div>
     <div class="seg" role="radiogroup" aria-label="I am a">
-      <label><input type="radio" name="who" value="Homeowner" checked>Homeowner</label>
-      <label><input type="radio" name="who" value="Agent">Insurance agent</label>
-      <label><input type="radio" name="who" value="Other">Realtor, lender or other</label>
+      <label><input type="radio" name="i_am_a" value="Homeowner" checked>Homeowner</label>
+      <label><input type="radio" name="i_am_a" value="Agent">Insurance agent</label>
+      <label><input type="radio" name="i_am_a" value="Other">Realtor, lender or other</label>
     </div>
     <div class="two">
-      <label class="fld">Name<input id="nm" name="nm" autocomplete="name"></label>
-      <label class="fld">Phone or email<input id="ct" name="ct" autocomplete="tel"></label>
+      <label class="fld">Name<input id="nm" name="name" autocomplete="name"></label>
+      <label class="fld">Phone or email<input id="ct" name="phone_or_email" autocomplete="tel"></label>
     </div>
-    <label class="fld" id="adRow">Home address<input id="ad" name="ad" autocomplete="street-address" placeholder="Street, city"></label>
+    <label class="fld" id="adRow">Home address<input id="ad" name="home_address" autocomplete="street-address" placeholder="Street, city"></label>
     <div class="two" id="whyRow">
-      <label class="fld">What happened?<select id="why" name="why"><option>Got a nonrenewal letter</option><option>Big renewal increase</option><option>Buying a home, can't get a quote</option><option>Just want a checkup</option><option>Interested in Home Care</option></select></label>
-      <label class="fld">Renewal date<input id="dt" name="dt" type="date"></label>
+      <label class="fld">What happened?<select id="why" name="what_happened"><option>Got a nonrenewal letter</option><option>Big renewal increase</option><option>Buying a home, can't get a quote</option><option>Just want a checkup</option><option>Interested in Home Care</option></select></label>
+      <label class="fld">Renewal date<input id="dt" name="renewal_date" type="date"></label>
     </div>
-    <label class="fld" id="coRow" hidden>Your agency or company<input id="co" name="co" placeholder="e.g. Wasatch Insurance Group"></label>
+    <label class="fld" id="coRow" hidden>Your agency or company<input id="co" name="agency_or_company" placeholder="e.g. Wasatch Insurance Group"></label>
     <div id="upRow"><div class="drop" id="drop" tabindex="0" role="button" aria-label="Add your insurance letter"><b>Add your letter</b> or drop it here<br><span class="tiny" id="fname">Nonrenewal or renewal letter, PDF or photo, up to 8 MB.</span></div><input type="file" id="file" name="letter" accept=".pdf,image/*" hidden></div>
-    <label class="fld">Anything else? <span class="mut" style="font-weight:400">(optional)</span><textarea id="ms" name="ms" rows="3" placeholder="The reason on your letter, if it gave one"></textarea></label>
+    <label class="fld">Anything else? <span class="mut" style="font-weight:400">(optional)</span><textarea id="ms" name="message" rows="3" placeholder="The reason on your letter, if it gave one"></textarea></label>
     <p class="err" id="er" hidden></p>
     <button class="btn pri" type="submit" style="min-height:52px">Continue</button>
   </form>
@@ -768,7 +768,7 @@ showFix(0); drawCard();
 // wildfire risk check
 $("mapBtn").addEventListener("click", async () => { const a = $("wa").value.trim(); if (!a) { $("rmsg").textContent = "Search your address on the map, then come back here to book your checkup."; return; }
   try { await navigator.clipboard.writeText(a); $("rmsg").textContent = "Address copied. Paste it into the map's search box."; } catch { $("rmsg").textContent = "Type your address into the map's search box."; } });
-$("riskStart").addEventListener("click", () => { const a = $("wa").value.trim(); const r = f.querySelector('input[name=who][value="Homeowner"]'); if (r) { r.checked = true; mode(); }
+$("riskStart").addEventListener("click", () => { const a = $("wa").value.trim(); const r = f.querySelector('input[name=i_am_a][value="Homeowner"]'); if (r) { r.checked = true; mode(); }
   if (a && $("ad")) $("ad").value = a; if ($("ms") && a && !$("ms").value) $("ms").value = "I looked up my home on Utah's wildfire risk map.";
   try { dlg.showModal(); } catch { dlg.setAttribute("open", ""); } });
 
@@ -798,13 +798,13 @@ if (!still) { const pio = new IntersectionObserver(es => { clearInterval(ptimer)
 
 // get started dialog
 const dlg = $("dlg"), f = $("f"), er = $("er");
-const mode = () => { const who = f.querySelector("input[name=who]:checked").value; $("coRow").hidden = who === "Homeowner"; ["whyRow", "upRow"].forEach(id => $(id).hidden = who !== "Homeowner");
+const mode = () => { const who = f.querySelector("input[name=i_am_a]:checked").value; $("coRow").hidden = who === "Homeowner"; ["whyRow", "upRow"].forEach(id => $(id).hidden = who !== "Homeowner");
   $("adRow").firstChild.textContent = who === "Agent" ? "Client's home address (optional)" : "Home address";
   $("dlgT").textContent = who === "Agent" ? "Refer a client" : who === "Other" ? "Let's talk" : "Free coverage checkup"; };
-const pick = v => { const r = f.querySelector(`input[name=who][value="${v}"]`); if (r) r.checked = true; mode(); };
-f.addEventListener("change", e => { if (e.target.name === "who") mode(); });
+const pick = v => { const r = f.querySelector(`input[name=i_am_a][value="${v}"]`); if (r) r.checked = true; mode(); };
+f.addEventListener("change", e => { if (e.target.name === "i_am_a") mode(); });
 document.addEventListener("click", e => { const s = e.target.closest("[data-start]"); if (!s) return; e.preventDefault();
-  const v = s.dataset.start; if (!f.querySelector("input[name=who]")) { try { dlg.showModal(); } catch { dlg.setAttribute("open", ""); } return; } if (v === "agent") pick("Agent"); else if (v === "other") pick("Other"); else if (v === "care") { pick("Homeowner"); $("why").value = "Interested in Home Care"; } else if (v) pick("Homeowner"); else mode();
+  const v = s.dataset.start; if (!f.querySelector("input[name=i_am_a]")) { try { dlg.showModal(); } catch { dlg.setAttribute("open", ""); } return; } if (v === "agent") pick("Agent"); else if (v === "other") pick("Other"); else if (v === "care") { pick("Homeowner"); $("why").value = "Interested in Home Care"; } else if (v) pick("Homeowner"); else mode();
   try { dlg.showModal(); } catch { dlg.setAttribute("open", ""); } });
 $("dlgX").addEventListener("click", () => dlg.close());
 dlg.addEventListener("click", e => { if (e.target === dlg) dlg.close(); });
@@ -816,8 +816,8 @@ let dropped = null;
 ["dragover", "dragenter"].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.add("over"); }));
 ["dragleave", "drop"].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.remove("over"); if (t === "drop") { dropped = e.dataTransfer.files[0]; setFile(dropped); } }));
 f.addEventListener("submit", async e => {
-  e.preventDefault(); const v = Object.fromEntries(new FormData(f)), who = v.who;
-  if (!v.nm.trim() || !v.ct.trim()) { er.textContent = "Please add your name and a phone number or email."; er.hidden = false; return; }
+  e.preventDefault(); const v = Object.fromEntries(new FormData(f)), who = v.i_am_a;
+  if (!v.name.trim() || !v.phone_or_email.trim()) { er.textContent = "Please add your name and a phone number or email."; er.hidden = false; return; }
   const file = fileIn.files[0] || dropped, home = who === "Homeowner";
   if (file && file.size > 8 * 1024 * 1024) { er.textContent = "That file is over 8 MB. Try a smaller photo or PDF."; er.hidden = false; return; }
   er.hidden = true;
@@ -826,11 +826,11 @@ f.addEventListener("submit", async e => {
   let sent = false;
   try { const res = await fetch("/", { method: "POST", body: fd }); sent = res.ok; } catch { sent = false; }
   if (sent) {
-    f.innerHTML = `<div class="done" style="display:grid;gap:14px"><h3>Thanks, ${esc(v.nm.trim().split(" ")[0])}. We've got it.</h3><p class="mut">${home ? "We'll call you back, usually the same business day." : "We'll be in touch within one business day."} Questions in the meantime? Call or text 801-362-4928.</p><button class="btn sec" type="button" id="doneX">Close</button></div>`;
+    f.innerHTML = `<div class="done" style="display:grid;gap:14px"><h3>Thanks, ${esc(v.name.trim().split(" ")[0])}. We've got it.</h3><p class="mut">${home ? "We'll call you back, usually the same business day." : "We'll be in touch within one business day."} Questions in the meantime? Call or text 801-362-4928.</p><button class="btn sec" type="button" id="doneX">Close</button></div>`;
     $("doneX").addEventListener("click", () => dlg.close()); return;
   }
   // fallback (for example in a preview without Netlify): send it from the visitor's email app
-  const body = [`I am a: ${who}`, `Name: ${v.nm}`, `Contact: ${v.ct}`, `Address: ${v.ad || "not given"}`, home ? null : `Company: ${v.co || "not given"}`, home ? `Situation: ${v.why}` : null, home ? `Renewal date: ${v.dt || "not given"}` : null, file ? `Report: ${file.name} (attached)` : null, v.ms ? `\n${v.ms}` : null].filter(x => x != null).join("\n");
+  const body = [`I am a: ${who}`, `Name: ${v.name}`, `Contact: ${v.phone_or_email}`, `Address: ${v.home_address || "not given"}`, home ? null : `Company: ${v.agency_or_company || "not given"}`, home ? `Situation: ${v.what_happened}` : null, home ? `Renewal date: ${v.renewal_date || "not given"}` : null, file ? `Report: ${file.name} (attached)` : null, v.message ? `\n${v.message}` : null].filter(x => x != null).join("\n");
   const href = "mailto:donavanstrom@gmail.com?subject=" + encodeURIComponent(home ? "Relook checkup request" : who === "Agent" ? "Relook client referral" : "Relook inquiry") + "&body=" + encodeURIComponent(body);
   f.innerHTML = `<div class="done" style="display:grid;gap:14px"><h3>One last step</h3><p class="mut">We couldn't send this automatically. Send it from your email app${file ? `, and attach <b>${esc(file.name)}</b>` : ""}, or text it to 801-362-4928.</p><pre>${esc(body)}</pre>
     <div class="acts"><a class="btn pri" href="${href}">Open in email</a><button class="btn sec" type="button" id="cp">Copy text</button></div></div>`;
