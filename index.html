@@ -1,0 +1,830 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Relook</title>
+<meta name="description" content="Dropped by your insurer or hit with a big renewal increase? Relook fixes what insurers flag on your Utah home, documents the work, and shops your home to carriers that want it.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap">
+<style>
+/* VOICE premium property-tech startup: calm, exact, reassuring; few words, lots of air
+   IDEA the Relook home file: the insurer's letter, the fixes, the proof and the new policy, in order
+   PICTURE editorial home photography with a floating product card; real-looking product screens below
+   COLOUR white #FFFFFF, always light, charcoal #171816, Relook red #EC000E accent (the logo's exact red), light grey bands #EFEDE7
+   TYPE Geist throughout: large tight headlines, quiet grey supporting text
+   LAYOUT full-width bands, 1200px content, rounded 20px media; phone stacks every section in one column */
+:root{color-scheme:light;
+--bg:light-dark(#FFFFFF,#121412);--surf:light-dark(#FFFFFF,#1A1D1A);--band:light-dark(#F5F4F1,#171A17);--ink:light-dark(#171816,#F1EFE9);--mut:light-dark(#5F635D,#A7ACA4);
+--line:light-dark(#E4E0D7,#2A2E2A);--acc:light-dark(#D6000D,#FF7A80);--gbtn:light-dark(#EC000E,#EC000E);--gsoft:light-dark(#FDE6E7,#3A1A1C);--ph:light-dark(#E6E2D9,#222622);
+--shadow:0 1px 2px rgba(23,24,22,.04),0 8px 28px rgba(23,24,22,.06)}
+:root,:root[data-theme=dark],:root[data-theme=light]{color-scheme:light}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html{scroll-behavior:smooth;scroll-padding-top:76px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.6 Geist,Inter,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+h1,h2,h3,h4{margin:0;font-weight:600;letter-spacing:-.035em;line-height:1.04;text-wrap:balance}
+h1{font-size:clamp(44px,6.4vw,84px)}
+h2{font-size:clamp(34px,4.4vw,56px)}
+h3{font-size:20px;letter-spacing:-.02em;line-height:1.25}
+p{margin:0}
+a{color:inherit}
+img{max-width:100%;display:block}
+.in{max-width:1200px;margin:0 auto}
+.band{padding:clamp(80px,10vw,144px) max(5vw,20px)}
+.grey{background:var(--band)}
+.lede{font-size:clamp(17px,1.5vw,20px);color:var(--mut);max-width:56ch;line-height:1.55}
+.kick{font-size:14px;font-weight:500;color:var(--acc);margin-bottom:18px;display:block}
+.mut{color:var(--mut)}
+.tiny{font-size:13px;color:var(--mut)}
+:focus-visible{outline:2px solid var(--acc);outline-offset:3px}
+/* buttons */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:48px;padding:12px 22px;border-radius:999px;font:500 16px Geist,sans-serif;text-decoration:none;border:1px solid transparent;cursor:pointer;white-space:nowrap;transition:background .2s,border-color .2s,transform .2s,color .2s}
+.btn.pri{background:var(--gbtn);color:#F7F5F0}
+.btn.pri:hover{background:#C9000C}
+.btn.sec{background:transparent;color:var(--ink);border-color:var(--line)}
+.btn.sec:hover{border-color:var(--ink)}
+.btn .ar{transition:transform .25s}
+.btn:hover .ar{transform:translateX(3px)}
+.btn svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.acts{display:flex;gap:12px;flex-wrap:wrap}
+/* nav */
+.top{position:sticky;top:0;z-index:30;background:color-mix(in srgb,var(--bg) 86%,transparent);backdrop-filter:saturate(1.4) blur(12px);-webkit-backdrop-filter:saturate(1.4) blur(12px);border-bottom:1px solid transparent;transition:border-color .3s}
+.top.scrolled{border-bottom-color:var(--line)}
+.top .in{display:flex;align-items:center;gap:28px;height:68px;max-width:1280px;padding-inline:max(4vw,20px);margin:0 auto}
+.logo{height:24px;width:auto}
+.nav{display:flex;gap:2px;margin-left:auto}
+.nav a{text-decoration:none;font-size:14.5px;color:var(--mut);padding:8px 12px;border-radius:999px;transition:color .2s,background .2s}
+.nav a:hover{color:var(--ink);background:var(--band)}
+.top .btn{min-height:40px;padding:8px 18px;font-size:14.5px}
+.menu{display:none;margin-left:auto;border:1px solid var(--line);background:none;border-radius:999px;width:44px;height:44px;cursor:pointer;color:var(--ink)}
+.menu svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round}
+/* photos and placeholders */
+.ph{position:relative;overflow:hidden;background:var(--ph);border-radius:20px}
+.ph img{width:100%;height:100%;object-fit:cover;transition:transform 1.2s cubic-bezier(.2,.7,.2,1)}
+.ph.missing img{display:none}
+.ph .need{display:none;position:absolute;inset:0;padding:18px;align-items:flex-end;justify-content:flex-start;font-size:13px;color:var(--mut);background:linear-gradient(135deg,var(--ph),color-mix(in srgb,var(--line) 70%,var(--ph)))}
+.ph .need span{background:var(--surf);border-radius:999px;padding:5px 12px;border:1px solid var(--line)}
+.ph.missing .need{display:flex}
+.hmedia .need{align-items:flex-start;justify-content:flex-end}
+.pmedia .need{align-items:flex-start}
+/* hero */
+.hero{padding:clamp(48px,7vw,96px) max(4vw,20px) 0}
+.hero .in{max-width:1280px}
+.htext{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,.75fr);gap:clamp(28px,5vw,80px);align-items:end;margin-bottom:clamp(36px,5vw,64px)}
+.htext h1 span{display:block;color:var(--mut)}
+.htext .lede{margin-bottom:28px}
+.hmedia{position:relative}
+.hmedia .ph{aspect-ratio:16/7.2;border-radius:24px}
+.hmedia img{object-position:64% 60%}
+.float{position:absolute;left:clamp(16px,3vw,40px);bottom:clamp(16px,3vw,40px);width:min(360px,calc(100% - 32px));background:color-mix(in srgb,var(--surf) 94%,transparent);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1px solid var(--line);border-radius:18px;padding:18px 20px;box-shadow:0 20px 50px rgba(23,24,22,.14)}
+.float .fh{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:13px;color:var(--mut)}
+.float h4{font-size:17px;letter-spacing:-.02em;margin:6px 0 12px}
+.chk{list-style:none;margin:0;padding:0;display:grid;gap:8px;font-size:14.5px}
+.chk li{display:flex;align-items:center;gap:10px}
+.dot{width:20px;height:20px;border-radius:50%;flex:none;display:grid;place-items:center;border:1.5px solid var(--line)}
+.dot svg{width:11px;height:11px;fill:none;stroke:#fff;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.dot.ok{background:var(--gbtn);border-color:var(--gbtn)}
+.dot.go{border-color:var(--acc);background:radial-gradient(circle,var(--acc) 0 3px,transparent 4px)}
+.bar{height:6px;background:var(--band);border-radius:999px;overflow:hidden;margin-top:14px}
+.bar i{display:block;height:100%;width:66%;background:var(--gbtn);border-radius:999px}
+.tag{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:500;border-radius:999px;padding:3px 10px;background:var(--gsoft);color:var(--acc);white-space:nowrap}
+.tag.n{background:var(--band);color:var(--mut)}
+.trust{display:flex;flex-wrap:wrap;gap:12px 36px;padding:28px 0 0;font-size:14.5px;color:var(--mut)}
+.trust span{display:flex;align-items:center;gap:8px}
+.trust svg{width:18px;height:18px;fill:none;stroke:var(--acc);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+/* problem */
+.split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(32px,6vw,96px);align-items:end}
+.three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:clamp(40px,5vw,72px)}
+.card{background:var(--surf);border:1px solid var(--line);border-radius:20px;padding:32px 28px 30px;display:flex;flex-direction:column;gap:12px;transition:transform .35s cubic-bezier(.2,.7,.2,1),box-shadow .35s,border-color .35s}
+.card:hover{transform:translateY(-4px);box-shadow:var(--shadow);border-color:color-mix(in srgb,var(--acc) 25%,var(--line))}
+.card .ic{width:48px;height:48px;border-radius:14px;background:var(--gsoft);display:grid;place-items:center;color:var(--acc);margin-bottom:18px}
+.card .ic svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.card p{color:var(--mut);font-size:16px}
+.card .vis{margin-top:18px;padding-top:18px;border-top:1px solid var(--line);font-size:13.5px;color:var(--mut);display:grid;gap:7px}
+.card .vis div{display:flex;justify-content:space-between;gap:10px}
+.card .vis b{font-weight:500;color:var(--ink)}
+.pcardimg{padding:0;overflow:hidden;gap:0}
+.pcardimg .cimg{aspect-ratio:4/3;overflow:hidden;background:var(--ph)}
+.pcardimg .cimg img{width:100%;height:100%;object-fit:cover;transition:transform .8s cubic-bezier(.2,.7,.2,1)}
+.pcardimg:hover .cimg img{transform:scale(1.04)}
+.pcardimg .cb{padding:22px 24px 26px;display:grid;gap:8px;justify-items:start}
+.pcardimg .cb h3{margin-top:4px}
+/* process */
+.steps{list-style:none;margin:clamp(48px,6vw,80px) 0 0;padding:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));position:relative}
+.steps::before{content:"";position:absolute;left:0;right:0;top:27px;height:1px;background:var(--line)}
+.steps .fill{position:absolute;left:0;top:27px;height:1px;background:var(--acc);width:0;transition:width 1.6s cubic-bezier(.2,.7,.2,1)}
+.steps.on .fill{width:100%}
+.steps li{position:relative;padding-right:24px}
+.sn{position:relative;z-index:1;width:56px;height:56px;border-radius:50%;background:var(--bg);border:1px solid var(--line);display:grid;place-items:center;font-size:14px;font-weight:500;font-variant-numeric:tabular-nums;color:var(--mut);transition:background .4s,color .4s,border-color .4s}
+.grey .sn{background:var(--band)}
+.steps li:hover .sn{background:var(--gbtn);border-color:var(--gbtn);color:#F7F5F0}
+.steps h3{margin:28px 0 10px;font-size:19px}
+.steps p{color:var(--mut);font-size:15.5px;line-height:1.55}
+.steps .mini{margin-top:20px;background:var(--surf);border:1px solid var(--line);border-radius:14px;padding:12px 14px;font-size:13px;display:grid;gap:6px;box-shadow:var(--shadow)}
+.steps .mini div{display:flex;justify-content:space-between;gap:8px;align-items:center}
+.steps .mini .l{color:var(--mut)}
+.file{display:flex;align-items:center;gap:10px}
+.file i{width:28px;height:34px;border-radius:5px;background:var(--gsoft);border:1px solid color-mix(in srgb,var(--acc) 25%,transparent);flex:none;position:relative}
+.file i::after{content:"PDF";position:absolute;bottom:4px;left:0;right:0;text-align:center;font:600 8px Geist,sans-serif;color:var(--acc);font-style:normal}
+/* fixes: photo stage + itemized premium card */
+.fx-wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(330px,410px);gap:clamp(20px,3vw,40px);align-items:start;margin-top:clamp(36px,4vw,56px)}
+.ba{position:relative;aspect-ratio:16/10.4;border-radius:24px;overflow:hidden;background:var(--ph);user-select:none;touch-action:pan-y}
+.ba .ph{position:absolute;inset:0;border-radius:0}
+.ba .aft{clip-path:inset(0 0 0 var(--x,50%))}
+.ba.anim .aft{transition:clip-path .9s cubic-bezier(.65,0,.35,1)}
+.ba.anim .handle{transition:left .9s cubic-bezier(.65,0,.35,1)}
+.ba .aft .need{justify-content:flex-end}
+.ba .need span{max-width:44%;text-align:center}
+.ba .lab{position:absolute;top:18px;z-index:2;background:color-mix(in srgb,var(--surf) 92%,transparent);border-radius:999px;padding:5px 14px;font-size:13.5px;font-weight:500;pointer-events:none}
+.ba .lab.b{left:18px}.ba .lab.a{right:18px}
+.ba .handle{position:absolute;top:0;bottom:0;left:var(--x,50%);width:2px;margin-left:-1px;background:#fff;z-index:3;pointer-events:none;box-shadow:0 0 12px rgba(0,0,0,.2)}
+.ba .knob{position:absolute;top:50%;left:50%;width:44px;height:44px;margin:-22px 0 0 -22px;border-radius:50%;background:#fff;display:grid;place-items:center;box-shadow:0 6px 20px rgba(0,0,0,.2)}
+.ba .knob svg{width:18px;height:18px;fill:none;stroke:#171816;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.ba input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:ew-resize;z-index:4;margin:0}
+.stat{position:absolute;left:18px;bottom:18px;z-index:5;display:flex;align-items:center;gap:8px;pointer-events:none}
+.stat .pc{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:#fff;color:#171816;box-shadow:0 4px 14px rgba(0,0,0,.22)}
+.stat.off .pc{background:var(--gbtn);color:#fff}
+.stat .pc svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+.stat .pl{background:rgba(23,24,22,.86);color:#fff;font-size:15px;font-weight:500;padding:8px 14px;border-radius:999px;box-shadow:0 4px 14px rgba(0,0,0,.22)}
+.stat.off .pl{background:rgba(255,255,255,.95);color:#171816}
+.bacap{margin-top:16px;display:grid;gap:4px}
+.bacap h3{font-size:19px}
+.bacap p{display:none}
+.pcard{background:var(--surf);border:1px solid var(--line);border-radius:22px;padding:26px 26px 22px;box-shadow:var(--shadow)}
+.phead{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.seg2{display:flex;border:1px solid var(--line);border-radius:999px;padding:3px}
+.seg2 button{border:0;background:none;border-radius:999px;padding:7px 14px;font:500 14.5px Geist,sans-serif;color:var(--ink);cursor:pointer;min-height:38px;transition:background .2s,color .2s}
+.seg2 button.on{background:var(--ink);color:var(--bg)}
+.price{margin-top:18px;display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.price s{color:var(--mut);font-size:19px}
+.price b{font-size:clamp(36px,3.4vw,44px);font-weight:600;letter-spacing:-.04em;line-height:1;font-variant-numeric:tabular-nums}
+.psave{font-weight:600;font-size:17px;margin-top:8px;letter-spacing:-.01em}
+.psub{color:var(--mut);font-size:15px;margin-top:2px}
+.fxl{list-style:none;margin:18px 0 18px;padding:0;border-top:1px solid var(--line)}
+.fxl li{border-bottom:1px solid var(--line)}
+.fxb{width:100%;display:grid;grid-template-columns:26px minmax(0,1fr) auto 30px;gap:12px;align-items:center;padding:14px 0;border:0;background:none;text-align:left;color:var(--ink);cursor:pointer;font:inherit;border-radius:10px;transition:background .2s}
+.fxb.sel{background:linear-gradient(90deg,var(--gsoft),transparent 85%)}
+.fxb .fi svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;display:block;margin-left:2px}
+.fxb .ft b{display:block;font-weight:500;font-size:16px;line-height:1.3}
+.fxb .ft small{display:block;color:var(--mut);font-size:13.5px;line-height:1.4;margin-top:2px}
+.fxb .fs{text-align:right;font-size:14.5px;font-weight:500;white-space:nowrap;line-height:1.35;font-variant-numeric:tabular-nums}
+.fxb .fs small{display:block;color:var(--mut);font-weight:400;font-size:13px}
+.fxb:not(.on) .fs{color:var(--mut)}
+.fxb .fc{width:28px;height:28px;border-radius:50%;border:1.5px solid var(--line);display:grid;place-items:center;color:transparent;transition:all .2s}
+.fxb .fc svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+.fxb.on .fc{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.fxb:hover .ft b{text-decoration:underline;text-underline-offset:3px}
+.cost{display:flex;justify-content:space-between;gap:12px;font-size:14.5px;padding:2px 0 16px}
+.cost b{font-weight:600;font-variant-numeric:tabular-nums}
+.pcard .btn{width:100%;min-height:52px}
+.pnote{font-size:12.5px;color:var(--mut);text-align:center;margin-top:12px;line-height:1.45}
+@media (max-width:960px){.fx-wrap{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:560px){.ba{aspect-ratio:4/3.3}.pcard{padding:22px 18px}.fxb{grid-template-columns:24px minmax(0,1fr) auto 26px;gap:10px}.stat .pl{font-size:13.5px;padding:6px 11px}.fxb .ft small{display:none}.fxb{padding:12px 0}.stat{left:12px;bottom:12px}}
+/* platform */
+.plat{display:grid;grid-template-columns:minmax(0,.42fr) minmax(0,1fr);gap:clamp(32px,5vw,72px);align-items:start}
+.pnav{list-style:none;margin:36px 0 0;padding:0;border-top:1px solid var(--line)}
+.pnav button{width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--line);padding:18px 0;cursor:pointer;color:var(--mut);font:inherit;display:grid;gap:4px;transition:color .2s}
+.pnav button b{font-weight:500;font-size:17px;color:var(--mut);transition:color .2s}
+.pnav button span{font-size:14.5px;max-height:0;overflow:hidden;transition:max-height .4s,opacity .3s;opacity:0}
+.pnav button[aria-selected=true] b{color:var(--ink)}
+.pnav button[aria-selected=true] span{max-height:80px;opacity:1}
+.pnav button:hover b{color:var(--ink)}
+.app{background:var(--surf);border:1px solid var(--line);border-radius:20px;box-shadow:0 2px 4px rgba(23,24,22,.03),0 30px 80px rgba(23,24,22,.10);overflow:hidden;font-size:14px}
+.chrome{display:flex;align-items:center;gap:8px;padding:12px 16px;border-bottom:1px solid var(--line);background:var(--bg)}
+.chrome i{width:10px;height:10px;border-radius:50%;background:var(--line)}
+.chrome span{margin-left:12px;font-size:12.5px;color:var(--mut);background:var(--surf);border:1px solid var(--line);border-radius:6px;padding:2px 10px}
+.abody{display:grid;grid-template-columns:190px minmax(0,1fr);min-height:500px}
+.aside{border-right:1px solid var(--line);padding:18px 12px;display:flex;flex-direction:column;gap:2px;background:var(--bg)}
+.aside .prop{padding:6px 10px 16px;font-size:13px}
+.aside .prop b{display:block;font-size:14px;font-weight:600}
+.aside a{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:8px;text-decoration:none;color:var(--mut);font-size:13.5px;cursor:pointer;border:1px solid transparent}
+.aside a.on{background:var(--surf);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.05);border-color:var(--line)}
+.aside svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.amain{padding:22px 24px;display:none;flex-direction:column;gap:16px}
+.amain.on{display:flex;animation:fade .45s ease}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.ah{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.ah h4{font-size:19px;letter-spacing:-.02em}
+.kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.kpi{border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.kpi span{font-size:12.5px;color:var(--mut)}
+.kpi b{display:block;font-size:22px;font-weight:600;letter-spacing:-.03em;margin-top:2px;font-variant-numeric:tabular-nums}
+.tbl{border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.tr{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr) auto;gap:12px;align-items:center;padding:11px 14px;border-top:1px solid var(--line)}
+.tr:first-child{border-top:0}
+.tr.th{font-size:12px;color:var(--mut);background:var(--bg)}
+.tr b{font-weight:500;display:block}
+.tr small{color:var(--mut);font-size:12.5px}
+.doc{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:16px 18px;display:grid;gap:10px;font-size:13.5px}
+.doc .hl{background:color-mix(in srgb,#E9C46A 30%,transparent);border-radius:3px;padding:0 3px}
+.est{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.est div{border:1px solid var(--line);border-radius:12px;padding:14px;display:grid;gap:6px;align-content:start}
+.est div.pick{border-color:var(--acc);box-shadow:0 0 0 3px var(--gsoft)}
+.est b{font-size:20px;font-weight:600;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.est .tag{justify-self:start;white-space:normal}
+.tl{list-style:none;margin:0;padding:0;display:grid;gap:0}
+.tl li{display:grid;grid-template-columns:20px minmax(0,1fr) auto;gap:12px;padding:10px 0;border-top:1px solid var(--line);align-items:center}
+.tl li:first-child{border-top:0}
+.docs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.docs div{border:1px solid var(--line);border-radius:12px;padding:12px;display:flex;gap:12px;align-items:center}
+.docs small{display:block;color:var(--mut);font-size:12px}
+.thumbs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.thumbs i{aspect-ratio:1;border-radius:8px;background:linear-gradient(160deg,var(--ph),var(--line))}
+.concept{margin-top:14px;font-size:13px;color:var(--mut)}
+/* protection */
+.prot{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(32px,6vw,96px);align-items:center}
+.feat{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 32px;margin:36px 0 36px}
+.feat div{display:grid;gap:6px;padding:14px 0;border-top:1px solid var(--line);align-content:start}
+.feat b{font-weight:500;font-size:16.5px}
+.feat span{font-size:15px;color:var(--mut)}
+.pmedia{position:relative}
+.pmedia .ph{aspect-ratio:4/5}
+.plan{position:absolute;right:0;bottom:28px;width:min(320px,86%);background:var(--surf);border:1px solid var(--line);border-radius:18px;padding:18px 20px;box-shadow:0 24px 60px rgba(23,24,22,.16);font-size:14px;display:grid;gap:10px;transform:translateX(clamp(0px,2vw,24px))}
+.plan .row{display:flex;justify-content:space-between;gap:10px;align-items:center;padding-top:10px;border-top:1px solid var(--line)}
+/* partners */
+.paths{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:clamp(40px,5vw,64px)}
+.path{border-radius:24px;padding:clamp(28px,4vw,48px);display:flex;flex-direction:column;gap:16px;min-height:360px;text-decoration:none;transition:transform .35s cubic-bezier(.2,.7,.2,1),box-shadow .35s}
+.path:hover{transform:translateY(-4px);box-shadow:var(--shadow)}
+.path.h{background:var(--surf);border:1px solid var(--line)}
+.path.c{background:#171816;color:#F1EFE9}
+.path.c .mut{color:#B9BDB6}
+
+.path h3{font-size:clamp(24px,2.4vw,32px);letter-spacing:-.03em;line-height:1.1}
+.path ul{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:10px;font-size:15.5px}
+.path li{display:flex;gap:10px}
+.path li::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor;opacity:.5;margin-top:10px;flex:none}
+.path .go{margin-top:auto;display:inline-flex;align-items:center;gap:8px;font-weight:500}
+.path .go svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;transition:transform .25s}
+.path:hover .go svg{transform:translateX(4px)}
+.future{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:28px;font-size:15px;color:var(--mut)}
+.future span.tag{font-size:14px;padding:6px 14px;background:var(--surf);border:1px solid var(--line);color:var(--ink)}
+.ph2{padding:0;margin:0;position:relative;overflow:hidden;background:var(--ph);min-height:360px}
+.ph2 img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:transform 1s cubic-bezier(.2,.7,.2,1)}
+.ph2:hover img{transform:scale(1.03)}
+.ph2 figcaption{position:absolute;left:18px;bottom:18px;background:rgba(255,255,255,.94);color:#171816;font-size:15px;font-weight:500;padding:8px 14px;border-radius:999px}
+/* about */
+.about{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:clamp(32px,6vw,96px)}
+.about .lede+.lede{margin-top:16px}
+.facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px;margin-top:40px;padding-top:32px;border-top:1px solid var(--line)}
+.facts b{display:block;font-size:clamp(36px,4vw,48px);font-weight:600;letter-spacing:-.04em;line-height:1}
+.facts span{display:block;font-size:14.5px;color:var(--mut);margin-top:8px}
+/* wildfire risk check */
+.risk{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:clamp(28px,5vw,72px);align-items:center;background:var(--band);border-radius:28px;padding:clamp(28px,4.5vw,64px)}
+.risk h2{font-size:clamp(30px,3.4vw,44px)}
+.risk .lede{margin-top:16px;font-size:17px}
+.rbox{background:var(--surf);border:1px solid var(--line);border-radius:20px;padding:22px;box-shadow:var(--shadow);display:grid;gap:14px}
+.rbox label{font-size:14px;font-weight:500}
+.rrow{display:flex;gap:10px;flex-wrap:wrap}
+.rrow input{flex:1 1 220px;font:16px Geist,sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:999px;padding:12px 18px;min-height:48px}
+.rrow input:focus{outline:none;border-color:var(--acc);box-shadow:0 0 0 3px var(--gsoft)}
+.rsteps{list-style:none;margin:0;padding:0;display:grid;gap:10px;font-size:15px}
+.rsteps li{display:grid;grid-template-columns:26px minmax(0,1fr);gap:10px;align-items:start}
+.rsteps i{width:26px;height:26px;border-radius:50%;background:var(--gsoft);color:var(--acc);display:grid;place-items:center;font:600 13px Geist,sans-serif;font-style:normal}
+.rmsg{font-size:14px;color:var(--acc);min-height:1.2em}
+.rbox .acts .btn{flex:1 1 200px}
+/* sticky mobile bar */
+.mbar{display:none}
+@media (max-width:760px){
+  .mbar{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px;position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:40;background:color-mix(in srgb,var(--surf) 92%,transparent);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border:1px solid var(--line);border-radius:999px;padding:6px;box-shadow:0 12px 36px rgba(23,24,22,.18);transform:translateY(140%);transition:transform .35s cubic-bezier(.2,.7,.2,1)}
+  .mbar.show{transform:none}
+  .mbar a,.mbar button{min-height:46px;border-radius:999px;display:flex;align-items:center;justify-content:center;gap:8px;font:500 15.5px Geist,sans-serif;text-decoration:none;border:0;cursor:pointer;white-space:nowrap}
+  .mbar a{padding:0 16px;color:var(--ink);background:var(--band)}
+  .mbar a svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  .mbar button{background:var(--gbtn);color:#fff}
+  footer{padding-bottom:110px}
+  .risk{grid-template-columns:minmax(0,1fr)}
+}
+/* faq */
+.faq details{border-bottom:1px solid var(--line)}
+.faq details:first-child{border-top:1px solid var(--line)}
+.faq summary{cursor:pointer;list-style:none;padding:22px 44px 22px 0;font-weight:500;font-size:18px;position:relative;letter-spacing:-.01em}
+.faq summary::-webkit-details-marker{display:none}
+.faq summary::after{content:"";position:absolute;right:8px;top:28px;width:9px;height:9px;border-right:1.6px solid var(--ink);border-bottom:1.6px solid var(--ink);transform:rotate(45deg);transition:transform .25s}
+.faq details[open] summary::after{transform:rotate(-135deg);top:33px}
+.faq details p{padding:0 0 22px;color:var(--mut);max-width:62ch}
+/* final cta */
+.final{background:#151715;color:#F1EFE9;border-radius:28px;overflow:hidden;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.9fr);min-height:520px}
+.final .txt{padding:clamp(36px,6vw,88px);display:flex;flex-direction:column;justify-content:center;gap:22px}
+.final .lede{color:#B4B9B1}
+.final .btn.pri{align-self:flex-start}
+.final .ph{border-radius:0;background:#232723}
+.final img{object-position:50% 62%}
+.final .ph .need{background:linear-gradient(135deg,#232723,#2C312C);color:#8E948B}
+.final .ph .need span{background:#151715;border-color:#2F332F;color:#B4B9B1}
+/* footer */
+footer{padding:72px max(5vw,20px) 40px;font-size:14.5px}
+.fg{display:grid;grid-template-columns:minmax(0,1.6fr) repeat(3,minmax(0,1fr));gap:32px}
+.fg h4{font-size:13.5px;font-weight:500;color:var(--mut);letter-spacing:0;margin-bottom:14px}
+.fg ul{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.fg a{text-decoration:none;transition:color .2s}
+.fg a:hover{color:var(--acc)}
+.legal{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;border-top:1px solid var(--line);margin-top:56px;padding-top:24px;color:var(--mut);font-size:13.5px}
+.legal p{max-width:70ch}
+/* get started dialog */
+dialog{border:0;padding:0;border-radius:24px;width:min(560px,calc(100% - 32px));background:var(--surf);color:var(--ink);box-shadow:0 40px 100px rgba(0,0,0,.3)}
+dialog::backdrop{background:rgba(18,20,18,.5);backdrop-filter:blur(4px)}
+.dlg{padding:32px;display:grid;gap:18px;max-height:90vh;overflow:auto}
+.dlg h3{font-size:28px;letter-spacing:-.03em}
+.x{position:absolute;top:16px;right:16px;width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--surf);cursor:pointer;color:var(--ink);font-size:20px;z-index:2}
+.seg{display:flex;flex-wrap:wrap;gap:8px}
+.seg label{display:flex;align-items:center;border:1px solid var(--line);border-radius:999px;padding:9px 16px;cursor:pointer;min-height:44px;font-size:15px;transition:all .2s}
+.seg label:has(input:checked){background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.seg input{position:absolute;opacity:0;width:1px;height:1px}
+.fld{display:grid;gap:6px;font-size:14px;font-weight:500}
+.fld input,.fld select,.fld textarea{font:16px Geist,sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:12px 14px;width:100%;transition:border-color .2s,box-shadow .2s}
+.fld input:focus,.fld select:focus,.fld textarea:focus{outline:none;border-color:var(--acc);box-shadow:0 0 0 3px var(--gsoft)}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+.drop{border:1.5px dashed var(--line);border-radius:14px;padding:18px;text-align:center;font-size:14.5px;color:var(--mut);cursor:pointer;transition:border-color .2s,background .2s}
+.drop:hover,.drop.over{border-color:var(--acc);background:var(--gsoft)}
+.drop b{color:var(--ink);font-weight:500}
+.err{color:#B3261E;font-size:14px;font-weight:500}
+.done pre{white-space:pre-wrap;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:14px;font:13.5px/1.5 ui-monospace,Menlo,monospace;margin:0;overflow-wrap:anywhere;max-height:220px;overflow:auto}
+/* reveal on scroll */
+.rv{transition:opacity .9s cubic-bezier(.2,.7,.2,1),transform .9s cubic-bezier(.2,.7,.2,1)}
+.rv.pre{opacity:0;transform:translateY(24px)}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.rv,.rv.pre{opacity:1;transform:none;transition:none}.steps .fill{transition:none}*{animation:none!important}}
+/* responsive */
+@media (max-width:1080px){.nav a{padding:8px 9px}.abody{grid-template-columns:minmax(0,1fr)}.aside{display:none}}
+@media (max-width:960px){.nav{display:none}.menu{display:grid;place-items:center;margin-left:8px}.top .btn{margin-left:auto}
+  .nav.open{display:flex;flex-direction:column;position:absolute;top:68px;left:0;right:0;background:var(--bg);border-bottom:1px solid var(--line);padding:12px max(4vw,20px) 20px}
+  .nav.open a{font-size:17px;padding:12px 0;border-radius:0;border-bottom:1px solid var(--line)}
+  .htext,.split,.plat,.prot,.about{grid-template-columns:minmax(0,1fr)}.htext{align-items:start}
+  .steps{grid-template-columns:minmax(0,1fr)}.steps::before{left:27px;right:auto;top:0;bottom:0;width:1px;height:auto}.steps .fill{left:27px;top:0;width:1px;height:0;transition:height 1.6s cubic-bezier(.2,.7,.2,1)}.steps.on .fill{height:100%;width:1px}
+  .steps li{display:grid;grid-template-columns:56px minmax(0,1fr);column-gap:22px;padding:0 0 36px}.steps li>*:not(.sn){grid-column:2}.steps h3{margin:12px 0 8px}.steps .mini{max-width:360px}
+  .final{grid-template-columns:minmax(0,1fr)}.final .ph{min-height:300px;order:-1}.pmedia{max-width:520px}.plan{transform:none}}
+@media (max-width:760px){.three,.paths{grid-template-columns:minmax(0,1fr)}.fg{grid-template-columns:repeat(2,minmax(0,1fr))}.fg>div:first-child{grid-column:1/-1}.ba{aspect-ratio:4/3.4}.hmedia .ph{aspect-ratio:4/3.6}.est{grid-template-columns:minmax(0,1fr)}.kpi b{font-size:19px}.kpi{padding:10px}.est div:nth-child(3){display:none}.path{min-height:0}}
+@media (max-width:560px){.top .btn{display:none}.feat,.two,.docs,.facts{grid-template-columns:minmax(0,1fr)}.float{position:relative;left:auto;bottom:auto;width:auto;margin:-48px 12px 0}.acts .btn{flex:1 1 100%}.dlg{padding:26px 20px}.plan{position:relative;right:auto;bottom:auto;width:auto;margin:-60px 12px 0}.tr{grid-template-columns:minmax(0,1fr) auto}.tr>:nth-child(2){display:none}.amain{padding:18px 16px}}
+</style>
+</head>
+<body>
+
+<header class="top" id="topbar"><div class="in">
+  <a href="#top" aria-label="Relook home"><img class="logo" src="relook-logo.png" alt="Relook" width="113" height="24"></a>
+  <nav class="nav" id="nav" aria-label="Main">
+    <a href="#how">How It Works</a><a href="#homeowners">For Homeowners</a><a href="#partners">For Agents</a><a href="#care">Home Care</a><a href="#about">About</a>
+  </nav>
+  <button class="btn pri" type="button" data-start>Free Checkup</button>
+  <button class="menu" type="button" id="menuBtn" aria-label="Open menu" aria-expanded="false" aria-controls="nav"><svg viewBox="0 0 24 24"><path d="M4 8h16M4 16h16"/></svg></button>
+</div></header>
+
+<main id="top">
+<!-- HERO -->
+<section class="hero">
+  <div class="in">
+    <div class="htext">
+      <h1 class="rv">Dropped by your insurer? <span>Let's get you covered again.</span></h1>
+      <div class="rv">
+        <p class="lede">We fix what Utah insurers flag, prove it, and find you better coverage.</p>
+        <div class="acts"><button class="btn pri" type="button" data-start>Free coverage checkup <svg class="ar" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button><a class="btn sec" href="#how">How It Works</a></div>
+      </div>
+    </div>
+    <div class="hmedia rv">
+      <div class="ph" data-need="Hero photo: Utah foothill home, clean roofline, brush cleared around the house, evening light"><img src="img/hero.jpg" alt="A Utah foothill home with a clean roofline and cleared brush"><div class="need"><span></span></div></div>
+    </div>
+    <div class="trust rv">
+      <span><svg viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-3.4 8.3-8 9-4.6-.7-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg>Licensed Utah producer</span>
+      <span><svg viewBox="0 0 24 24"><path d="M4 20h16M7 20c0-5 2-9 5-12 3 3 5 7 5 12M12 20V11"/></svg>Our own crews</span>
+      <span><svg viewBox="0 0 24 24"><path d="M6 3h9l3 3v15H6zM9 12h6M9 16h6"/></svg>Fixes billed separately</span>
+    </div>
+  </div>
+</section>
+
+<!-- FIXES: COST AND SAVINGS -->
+<section class="band" id="work" style="padding-top:clamp(56px,7vw,96px)">
+  <div class="in">
+    <div class="split">
+      <div class="rv"><span class="kick">What we fix</span><h2>What each fix costs, and saves.</h2></div>
+      <p class="lede rv">Tap a fix to see the change.</p>
+    </div>
+    <div class="fx-wrap">
+      <div class="rv">
+        <div class="ba" id="ba" style="--x:50%">
+          <div class="ph bef" id="baB"><img alt=""><div class="need"><span></span></div></div>
+          <div class="ph aft" id="baA"><img alt=""><div class="need"><span></span></div></div>
+          <span class="lab b">Before</span><span class="lab a">After</span>
+          <div class="handle"><span class="knob"><svg viewBox="0 0 24 24"><path d="M9 6l-6 6 6 6M15 6l6 6-6 6"/></svg></span></div>
+          <input type="range" min="0" max="100" value="50" id="baR" aria-label="Drag to compare before and after">
+          <div class="stat" id="stat"><span class="pc"><svg viewBox="0 0 24 24"><path id="statIc" d="M6 12l4 4 8-8"/></svg></span><span class="pl" id="statL"></span></div>
+        </div>
+        <div class="bacap"><h3 id="baT"></h3><p id="baD"></p></div>
+      </div>
+      <aside class="pcard rv" aria-label="Example premium with fixes">
+        <div class="phead"><span class="mut" style="font-size:15px">Annual premium</span>
+          <div class="seg2"><button type="button" id="sToday">Today</button><button type="button" id="sFix" class="on">With fixes</button></div></div>
+        <p class="price"><s id="pWas"></s> <b id="pNow"></b> <span class="mut">/ year</span></p>
+        <p class="psave" id="pSave"></p>
+        <p class="psub" id="pSub"></p>
+        <ul class="fxl" id="fxl"></ul>
+        <div class="cost"><span class="mut">One-time fix cost</span><b id="pCost"></b></div>
+        <button class="btn pri" type="button" data-start>Free coverage checkup <svg class="ar" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+        <p class="pnote">Example home. Illustrative prices, not a quote. Representative photos.</p>
+      </aside>
+    </div>
+  </div>
+</section>
+
+<!-- WILDFIRE RISK CHECK -->
+<section class="band" id="risk" style="padding-top:0">
+  <div class="in risk rv">
+    <div>
+      <span class="kick">Free tool</span>
+      <h2>See what your insurer sees.</h2>
+      <p class="lede">Look up your home on Utah's wildfire risk map. We'll explain what it means.</p>
+    </div>
+    <div class="rbox">
+      <label for="wa">Your home address</label>
+      <div class="rrow"><input id="wa" autocomplete="street-address" placeholder="Street, city"></div>
+      <div class="acts">
+        <a class="btn sec" id="mapBtn" href="https://wildfirerisk.utah.gov/" target="_blank" rel="noopener">Open Utah's risk map <svg viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg></a>
+        <button class="btn pri" type="button" id="riskStart">Get my free checkup <svg class="ar" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+      </div>
+      <p class="rmsg" id="rmsg" aria-live="polite"></p>
+      <p class="tiny">Map run by the State of Utah. Insurers may use their own scores.</p>
+    </div>
+  </div>
+</section>
+
+<!-- WHY HOMES GET DROPPED -->
+<section class="band" id="homeowners">
+  <div class="in">
+    <div class="split">
+      <h2 class="rv">Why homes get dropped.</h2>
+      <p class="lede rv">Every dropped Utah home falls into one of three groups.</p>
+    </div>
+    <div class="three">
+      <article class="card pcardimg rv"><div class="cimg"><img src="img/hero.jpg" alt="A well-kept Utah home" loading="lazy"></div><div class="cb"><span class="tag n">No fixes needed</span><h3>Your insurer left Utah</h3><p>Nothing's wrong with the house. We shop you fast.</p></div></article>
+      <article class="card pcardimg rv"><div class="cimg"><img src="img/space-before.jpg" alt="Junipers and mulch against a house" loading="lazy" style="object-position:30% 50%"></div><div class="cb"><span class="tag">Most common</span><h3>A fixable risk</h3><p>Brush, vents or an old roof. We fix it, then shop you.</p></div></article>
+      <article class="card pcardimg rv"><div class="cimg"><img src="img/roof-before.jpg" alt="A badly worn roof" loading="lazy"></div><div class="cb"><span class="tag n">Bigger fix</span><h3>A hard case</h3><p>We cover you now, then move you back at renewal.</p></div></article>
+    </div>
+  </div>
+</section>
+
+<!-- HOW IT WORKS -->
+<section class="band grey" id="how">
+  <div class="in">
+    <div class="split">
+      <div class="rv"><span class="kick">How Relook works</span><h2>Fix the house. Then fix the policy.</h2></div>
+      <p class="lede rv">Any agent can shop a policy. We fix the house too.</p>
+    </div>
+    <ol class="steps" id="steps">
+      <li class="rv"><span class="sn">01</span><h3>Send your letter</h3><p>We tell you why you were dropped.</p>
+        <div class="mini"><div class="file"><i></i><span><b style="font-weight:500">Nonrenewal_Notice.pdf</b><br><span class="l">Reason: wildfire risk</span></span></div></div></li>
+      <li class="rv"><span class="sn">02</span><h3>Home assessment</h3><p>A short, priced fix list.</p>
+        <div class="mini"><div><span>Clear 0–5 ft zone</span><span class="tag n">$650</span></div><div><span>Ember-resistant vents</span><span class="tag n">$480</span></div></div></li>
+      <li class="rv"><span class="sn">03</span><h3>Fix what matters</h3><p>Our crews do the work. You approve it first.</p>
+        <div class="mini"><div><span>Defensible space</span><span class="tag">In progress</span></div><div class="bar" style="margin:4px 0 0"><i style="width:58%"></i></div></div></li>
+      <li class="rv"><span class="sn">04</span><h3>Prove it</h3><p>Photos and invoices for your insurer.</p>
+        <div class="mini"><div><span>Proof packet</span><span class="tag">Ready</span></div><div><span class="l">12 photos, 3 invoices</span></div></div></li>
+      <li class="rv"><span class="sn">05</span><h3>Place your policy</h3><p>We shop every carrier we can reach.</p>
+        <div class="mini"><div><span class="l">Carriers shopped</span><b style="font-weight:500">4</b></div><div><span class="l">Re-shopped</span><b style="font-weight:500">Every renewal</b></div></div></li>
+    </ol>
+  </div>
+</section>
+
+<!-- HOME FILE -->
+<section class="band grey" id="platform">
+  <div class="in plat">
+    <div class="rv">
+      <span class="kick">Your Relook home file</span>
+      <h2>Your home file, all in one place.</h2>
+      <p class="lede" style="margin-top:20px">Letter, proof and quotes, ready for any insurer.</p>
+      <ul class="pnav" role="tablist" id="pnav">
+        <li><button role="tab" aria-selected="true" data-p="0"><b>Coverage checkup</b><span>Why you were dropped, and your deadline.</span></button></li>
+        <li><button role="tab" aria-selected="false" data-p="1"><b>Proof</b><span>Photos and invoices, ready to send.</span></button></li>
+        <li><button role="tab" aria-selected="false" data-p="2"><b>Policy quotes</b><span>Carrier quotes, side by side.</span></button></li>
+      </ul>
+    </div>
+    <div class="rv">
+      <div class="app" aria-label="Concept screens of a Relook home file">
+        <div class="chrome"><i></i><i></i><i></i><span>Relook home file · Concept preview</span></div>
+        <div class="abody">
+          <div class="aside">
+            <div class="prop"><span class="mut">Home</span><b>Example home</b><span class="mut">Alpine, UT</span></div>
+            <a class="on" data-a="0"><svg viewBox="0 0 24 24"><path d="M6 3h9l3 3v15H6zM9 12h6M9 16h6"/></svg>Checkup</a>
+            <a data-a="1"><svg viewBox="0 0 24 24"><path d="M4 7h16v12H4zM9 7l1.5-2h3L15 7"/><circle cx="12" cy="13" r="3"/></svg>Proof</a>
+            <a data-a="2"><svg viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-3.4 8.3-8 9-4.6-.7-8-4-8-9V6z"/></svg>Quotes</a>
+          </div>
+          <div class="amain on" data-s="0">
+            <div class="ah"><h4>Coverage checkup</h4><span class="tag n">Renewal date: Feb 1</span></div>
+            <div class="kpis"><div class="kpi"><span>Group</span><b>Fixable</b></div><div class="kpi"><span>Items flagged</span><b>4</b></div><div class="kpi"><span>Days left</span><b>58</b></div></div>
+            <div class="doc"><div class="file"><i></i><span><b style="font-weight:500">Notice of nonrenewal</b><br><span class="mut">Received Nov 2 · 2 pages</span></span></div>
+              <p>“…we will not renew this policy. <span class="hl">Reason: the property's wildfire risk score, including vegetation within 5 feet of the structure and unscreened vents.</span> You may request an explanation of this decision…”</p></div>
+            <div class="tbl">
+              <div class="tr th"><span>Next step</span><span>Who</span><span>Status</span></div>
+              <div class="tr"><span><b>Request the insurer's explanation</b><small>Utah wildfire risk law</small></span><span class="mut">Relook</span><span class="tag">Sent</span></div>
+              <div class="tr"><span><b>Home assessment</b><small>About 45 minutes on site</small></span><span class="mut">Relook crew</span><span class="tag">Done</span></div>
+            </div>
+          </div>
+          <div class="amain" data-s="1">
+            <div class="ah"><h4>Fix list</h4><span class="tag">Approved by owner</span></div>
+            <div class="tbl">
+              <div class="tr th"><span>Fix</span><span>Done by</span><span>Price</span></div>
+              <div class="tr"><span><b>Clear brush and mulch, 0–5 ft</b><small>Highest impact</small></span><span class="mut">Relook crew</span><span>$650</span></div>
+              <div class="tr"><span><b>Ember-resistant vent mesh</b><small>Gable and crawl vents</small></span><span class="mut">Relook crew</span><span>$480</span></div>
+              <div class="tr"><span><b>Trim pine back from roof</b><small>10 ft clearance</small></span><span class="mut">Relook crew</span><span>$540</span></div>
+              <div class="tr"><span><b>Gutter guards</b><small>Front and back</small></span><span class="mut">Roofing partner</span><span>$900</span></div>
+            </div>
+            <p class="mut" style="font-size:13px">Fix work is priced and billed on its own, separate from any policy.</p>
+          </div>
+          <div class="amain" data-s="1">
+            <div class="ah"><h4>Proof packet</h4><span class="tag">Ready to send</span></div>
+            <div><p class="mut" style="font-size:13px;margin-bottom:8px">Before and after photos · 12</p><div class="thumbs"><i></i><i></i><i></i><i></i></div></div>
+            <div class="docs">
+              <div><span class="file"><i></i></span><span><b style="font-weight:500">Defensible space invoice</b><small>Nov 20 · PDF</small></span></div>
+              <div><span class="file"><i></i></span><span><b style="font-weight:500">Vent and gutter invoice</b><small>Nov 22 · PDF</small></span></div>
+              <div><span class="file"><i></i></span><span><b style="font-weight:500">Home assessment report</b><small>Nov 6 · PDF</small></span></div>
+              <div><span class="file"><i></i></span><span><b style="font-weight:500">Insurer's explanation</b><small>Nov 15 · PDF</small></span></div>
+            </div>
+          </div>
+          <div class="amain" data-s="2">
+            <div class="ah"><h4>Policy quotes</h4><span class="tag">4 carriers shopped</span></div>
+            <div class="est">
+              <div class="pick"><span class="mut">Carrier A</span><b>$2,140<small class="mut" style="font-size:13px;font-weight:400"> /yr</small></b><small class="mut">Replacement cost · $1,000 deductible</small><span class="tag">Recommended</span></div>
+              <div><span class="mut">Carrier B</span><b>$2,390<small class="mut" style="font-size:13px;font-weight:400"> /yr</small></b><small class="mut">Replacement cost · $1,000 deductible</small><span class="tag n">Good option</span></div>
+              <div><span class="mut">Carrier C</span><b>$1,980<small class="mut" style="font-size:13px;font-weight:400"> /yr</small></b><small class="mut">Actual cash value roof</small><span class="tag n">Less coverage</span></div>
+            </div>
+            <ul class="tl">
+              <li><span class="dot ok"><svg viewBox="0 0 12 12"><path d="M2.5 6.2l2.2 2.2 4.8-5"/></svg></span><span><b style="font-weight:500">Proof packet sent with applications</b><br><small class="mut">Nov 24</small></span><span class="tag">Done</span></li>
+              <li><span class="dot go"></span><span><b style="font-weight:500">New policy starts</b><br><small class="mut">Before Feb 1 renewal date</small></span><span class="tag n">Upcoming</span></li>
+            </ul>
+          </div>
+        </div>
+      </div>
+      <p class="concept">Concept screens with sample data. Real quotes depend on each insurer's underwriting.</p>
+    </div>
+  </div>
+</section>
+
+<!-- HOME CARE -->
+<section class="band" id="care">
+  <div class="in prot">
+    <div class="rv">
+      <span class="kick">Relook Home Care</span>
+      <h2>Stay insurable, year after year.</h2>
+      <p class="lede" style="margin-top:20px">Upkeep, a record of your home, and a policy check every year.</p>
+      <div class="feat">
+        <div><b>A record of your home</b></div>
+        <div><b>A home health score</b></div>
+        <div><b>Scheduled maintenance</b></div>
+        <div><b>Small repairs included</b></div>
+        <div><b>Bigger repairs quoted first</b></div>
+        <div><b>A yearly policy re-shop</b></div>
+      </div>
+      <button class="btn pri" type="button" data-start="care">Ask about Home Care <svg class="ar" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+    </div>
+    <div class="pmedia rv">
+      <div class="ph" data-need="Photo: Relook tech checking a water heater or furnace, or a clean, well-kept roofline"><img src="img/protection.jpg" alt="A technician servicing home equipment"><div class="need"><span></span></div></div>
+      <div class="plan" aria-label="Example home health card">
+        <div style="display:flex;justify-content:space-between;align-items:center"><b style="font-weight:600">Home health: 86</b><span class="tag">Good</span></div>
+        <div class="row"><span>Furnace filter</span><span class="mut">Due in 9 days</span></div>
+        <div class="row"><span>Water heater, 14 years</span><span class="mut">Plan to replace</span></div>
+        <div class="row"><span>Policy review</span><span class="mut">Jan 10</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- AGENTS AND PARTNERS -->
+<section class="band grey" id="partners">
+  <div class="in">
+    <div class="split">
+      <div class="rv"><span class="kick">For agents and partners</span><h2>Keep the clients your carrier dropped.</h2></div>
+      <p class="lede rv">We fix the risk and hand you the proof. You keep the client and your commission.</p>
+    </div>
+    <div class="paths">
+      <a class="path c rv" href="#" data-start="agent">
+        <span class="mut">For insurance agents</span>
+        <h3>Send us one client to start.</h3>
+        <ul class="mut"><li>Free assessment within days</li><li>An insurer-ready photo report</li><li>No cost to you, ever</li></ul>
+        <span class="go">Refer a client <svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
+      </a>
+      <figure class="path ph2 rv"><img src="img/trees-after.jpg" alt="A side yard with the pine cut back and the woodpile moved" loading="lazy"><figcaption>Proof your client's insurer can see.</figcaption></figure>
+    </div>
+    <div class="future rv"><span>We also work with</span><span class="tag">Realtors</span><span class="tag">Mortgage lenders</span><span class="tag">Roofers</span><span class="tag">HOAs</span></div>
+    <p class="tiny rv" style="margin-top:22px">In Park City, a crew hardened a nonrenewed home and the owners kept their policy (KUTV, June 2025). Representative photo.</p>
+  </div>
+</section>
+
+<!-- ABOUT -->
+<section class="band" id="about">
+  <div class="in about">
+    <div class="rv"><span class="kick">About Relook</span><h2>Home fixes and insurance, in one.</h2></div>
+    <div class="rv">
+      <p class="lede">Relook is a Utah company led by Donavan Strom, a licensed P&amp;C producer. Fixes are always billed separately, and you can take our report to any agent.</p>
+      <div class="facts">
+        <div><b>1 in 22</b><span>Utah homeowner policies weren't renewed in 2025, the highest rate in the US.</span></div>
+        <div><b>+59%</b><span>The average rise in Utah homeowner premiums since 2021.</span></div>
+      </div>
+      <p class="tiny" style="margin-top:16px">Sources: NAIC data via Weiss Ratings (2026); Utah Legislative Fiscal Analyst (2026).</p>
+    </div>
+  </div>
+</section>
+
+<!-- FAQ -->
+<section class="band grey" id="faq">
+  <div class="in about">
+    <div class="rv"><span class="kick">Questions</span><h2>What homeowners ask us.</h2><p class="lede" style="margin-top:18px">Don't see yours? Call or text <a href="tel:+18013624928" style="white-space:nowrap">801-362-4928</a>.</p></div>
+    <div class="faq rv" id="faqlist"></div>
+  </div>
+</section>
+
+<!-- FINAL CTA -->
+<section class="band">
+  <div class="in final rv">
+    <div class="txt">
+      <h2>Your home deserves a second look.</h2>
+      <p class="lede">Send us your letter. The checkup is free.</p>
+      <button class="btn pri" type="button" data-start>Free coverage checkup <svg class="ar" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+    </div>
+    <div class="ph" data-need="Photo: Utah home at dusk, mountains behind, warm interior lights"><img src="img/cta.jpg" alt="A Utah home at dusk with warm lights inside"><div class="need"><span></span></div></div>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="in">
+    <div class="fg">
+      <div><img class="logo" src="relook-logo.png" alt="Relook" width="113" height="24" style="margin-bottom:16px"><p class="mut" style="max-width:34ch">Home fixes and insurance for Utah homeowners.</p><p class="mut" style="margin-top:12px"><a href="tel:+18013624928">801-362-4928</a><br><a href="mailto:donavanstrom@gmail.com">donavanstrom@gmail.com</a></p></div>
+      <div><h4>Homeowners</h4><ul><li><a href="#how">How It Works</a></li><li><a href="#work">What we fix</a></li><li><a href="#care">Home Care</a></li><li><a href="#faq">FAQ</a></li></ul></div>
+      <div><h4>Partners</h4><ul><li><a href="#partners">Insurance agents</a></li><li><a href="#" data-start="agent">Refer a client</a></li><li><a href="#" data-start="other">Realtors and lenders</a></li></ul></div>
+      <div><h4>Company</h4><ul><li><a href="#about">About</a></li><li><a href="#" data-start>Contact</a></li><li><a href="#" data-legal="Privacy Policy">Privacy Policy</a></li><li><a href="#" data-legal="Terms of Service">Terms of Service</a></li></ul></div>
+    </div>
+    <div class="legal">
+      <p>Fix work is priced and billed separately from any insurance policy. No discount on work depends on buying a policy from us, and you're free to use any agent. Coverage is subject to each insurer's underwriting; we can't promise any carrier will offer a policy.</p>
+      <p>© <span id="yr"></span> Relook</p>
+    </div>
+  </div>
+</footer>
+
+<div class="mbar" id="mbar" aria-label="Quick contact">
+  <a href="tel:+18013624928" aria-label="Call or text 801-362-4928"><svg viewBox="0 0 24 24"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></svg>801-362-4928</a>
+  <button type="button" data-start>Free checkup</button>
+</div>
+
+<dialog id="dlg" aria-labelledby="dlgT">
+  <button class="x" type="button" id="dlgX" aria-label="Close">×</button>
+  <form class="dlg" id="f" novalidate>
+    <div><h3 id="dlgT">Free coverage checkup</h3><p class="mut" style="margin-top:6px">Tell us about the home. We'll call you back, usually the same business day.</p></div>
+    <div class="seg" role="radiogroup" aria-label="I am a">
+      <label><input type="radio" name="who" value="Homeowner" checked>Homeowner</label>
+      <label><input type="radio" name="who" value="Agent">Insurance agent</label>
+      <label><input type="radio" name="who" value="Other">Realtor, lender or other</label>
+    </div>
+    <div class="two">
+      <label class="fld">Name<input id="nm" name="nm" autocomplete="name"></label>
+      <label class="fld">Phone or email<input id="ct" name="ct" autocomplete="tel"></label>
+    </div>
+    <label class="fld" id="adRow">Home address<input id="ad" name="ad" autocomplete="street-address" placeholder="Street, city"></label>
+    <div class="two" id="whyRow">
+      <label class="fld">What happened?<select id="why" name="why"><option>Got a nonrenewal letter</option><option>Big renewal increase</option><option>Buying a home, can't get a quote</option><option>Just want a checkup</option><option>Interested in Home Care</option></select></label>
+      <label class="fld">Renewal date<input id="dt" name="dt" type="date"></label>
+    </div>
+    <label class="fld" id="coRow" hidden>Your agency or company<input id="co" name="co" placeholder="e.g. Wasatch Insurance Group"></label>
+    <div id="upRow"><div class="drop" id="drop" tabindex="0" role="button" aria-label="Add your insurance letter"><b>Add your letter</b> or drop it here<br><span class="tiny" id="fname">Nonrenewal or renewal letter, PDF or photo. You'll attach it when you send.</span></div><input type="file" id="file" accept=".pdf,image/*" hidden></div>
+    <label class="fld">Anything else? <span class="mut" style="font-weight:400">(optional)</span><textarea id="ms" name="ms" rows="3" placeholder="The reason on your letter, if it gave one"></textarea></label>
+    <p class="err" id="er" hidden></p>
+    <button class="btn pri" type="submit" style="min-height:52px">Continue</button>
+  </form>
+</dialog>
+
+<dialog id="legalDlg" aria-labelledby="lgT"><div class="dlg"><h3 id="lgT">Privacy Policy</h3><p class="mut">This page is being finalized. For questions about how Relook handles your information, call or text 801-362-4928 or email donavanstrom@gmail.com.</p><button class="btn sec" type="button" id="lgX">Close</button></div></dialog>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+$("yr").textContent = new Date().getFullYear();
+
+// photos: show a labeled placeholder wherever a photo file isn't there yet
+const needPhoto = ph => { ph.classList.add("missing"); const s = ph.querySelector(".need span"); if (s) s.textContent = ph.dataset.need || "Photo"; };
+const watchImg = ph => { const img = ph.querySelector("img"); if (!img || !img.getAttribute("src")) return needPhoto(ph);
+  img.onerror = () => needPhoto(ph); img.onload = () => ph.classList.remove("missing"); if (img.complete && img.naturalWidth === 0) needPhoto(ph); };
+document.querySelectorAll(".ph[data-need]").forEach(watchImg);
+
+// nav
+const bar = $("topbar"); const onScroll = () => bar.classList.toggle("scrolled", scrollY > 8); addEventListener("scroll", onScroll, { passive: true }); onScroll();
+const nav = $("nav"), mb = $("menuBtn");
+mb.addEventListener("click", () => { const o = nav.classList.toggle("open"); mb.setAttribute("aria-expanded", o); });
+nav.addEventListener("click", e => { if (e.target.closest("a")) { nav.classList.remove("open"); mb.setAttribute("aria-expanded", false); } });
+
+// reveal on scroll: only things below the first screen wait for it
+const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const rv = [...document.querySelectorAll(".rv")];
+if (!still && "IntersectionObserver" in window) {
+  const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { const el = e.target, sib = [...el.parentElement.children].filter(c => c.classList.contains("rv")), i = Math.max(0, sib.indexOf(el));
+    el.style.transitionDelay = Math.min(i, 5) * 70 + "ms"; el.classList.remove("pre"); io.unobserve(el); } }), { rootMargin: "0px 0px -8% 0px" });
+  rv.forEach(el => { if (el.getBoundingClientRect().top > innerHeight * 0.92) { el.classList.add("pre"); io.observe(el); } });
+}
+const steps = $("steps"); steps.insertAdjacentHTML("afterbegin", '<span class="fill" aria-hidden="true"></span>');
+const sio = new IntersectionObserver(es => { if (es[0].isIntersecting) { steps.classList.add("on"); sio.disconnect(); } }, { threshold: 0.3 }); sio.observe(steps);
+
+// fixes: photos, itemized cost and premium savings (illustrative example home)
+const BASE = 6400;
+const FX = [
+  { k: "space", n: "A 5-foot gravel zone", s: "Mulch and junipers out, rock in, brush thinned", cost: 950, save: 1120, on: "Gravel zone in", t: "Nothing that burns in the first 5 feet", d: "Bark mulch and junipers out, rock in, and brush thinned out to 30 feet. The single biggest wildfire fix.", b: "Before: junipers and bark mulch against the house", a: "After: gravel zone, brush thinned",
+    ic: "M3 18c3-2 6-2 9 0s6 2 9 0M6 14h12M8 14V9l4-3 4 3v5" },
+  { k: "trees", n: "A clear line around the house", s: "Pine cut back, woodpile moved, metal fence end", cost: 1240, save: 1220, on: "Limbs cut back, woodpile moved", t: "Branches off the roof, wood away from the walls", d: "Limbs cut back 10 feet from the roof, firewood moved 30 feet out, and the wood fence cut away where it touches the house.", b: "Before: pine over the roof, woodpile on the wall", a: "After: limbs cut back, woodpile moved",
+    ic: "M12 3l5 7h-3l4 6h-5v5h-2v-5H6l4-6H7z" },
+  { k: "vents", n: "Ember-resistant vents and guards", s: "Metal mesh on vents, guards on gutters", cost: 1380, save: 1020, on: "Vents screened, guards on", t: "Embers kept out, needles kept off", d: "Fine 1/8 inch metal mesh on vents, and guards so dry needles don't pile up at the roof edge.", b: "Before: open vents and full gutters", a: "After: mesh vents and gutter guards",
+    ic: "M4 5h16v14H4zM4 9h16M4 13h16M4 17h16" },
+  { k: "roof", n: "A new Class 4 roof", s: "Impact-resistant shingles replace worn shake", cost: 14500, save: 1180, on: "New Class 4 roof", t: "A worn roof, replaced", d: "Roof age and condition are among the biggest factors in insurance pricing. Licensed roofing partners do the work.", b: "Before: worn wood shake roof", a: "After: new Class 4 roof",
+    ic: "M2 13l10-8 10 8M5 11v9h14v-9M9 20v-5h6v5" },
+];
+const on = FX.map(() => true); let sel = 0;
+const money = n => "$" + Math.round(n).toLocaleString("en-US");
+const ba = $("ba"), baR = $("baR");
+const setX = (x, anim) => { ba.classList.toggle("anim", !!anim && !still); ba.style.setProperty("--x", x + "%"); baR.value = x; };
+const showFix = i => { const x = FX[i];
+  [["baB", "-before", x.b], ["baA", "-after", x.a]].forEach(([id, suf, need]) => { const ph = $(id), img = ph.querySelector("img"); ph.dataset.need = need; ph.classList.remove("missing"); img.alt = need.replace(/^(Before|After): /, ""); img.src = `img/${x.k}${suf}.jpg`; watchImg(ph); });
+  $("baT").textContent = x.t; $("baD").textContent = x.d; };
+const drawCard = () => {
+  const saved = FX.reduce((a, f, i) => a + (on[i] ? f.save : 0), 0), cost = FX.reduce((a, f, i) => a + (on[i] ? f.cost : 0), 0), n = on.filter(Boolean).length;
+  $("pWas").textContent = saved ? money(BASE) : ""; $("pNow").textContent = money(BASE - saved);
+  $("pSave").textContent = saved ? `You save ${money(saved)} a year.` : "Turn on a fix to see the savings.";
+  $("pSub").textContent = n === FX.length ? "With every fix" : n ? `With ${n} of ${FX.length} fixes` : "Today, as the home stands";
+  $("pCost").textContent = cost ? money(cost) : "$0";
+  $("sToday").classList.toggle("on", n === 0); $("sFix").classList.toggle("on", n === FX.length);
+  $("fxl").innerHTML = FX.map((f, i) => `<li><button type="button" class="fxb${on[i] ? " on" : ""}${i === sel ? " sel" : ""}" data-fx="${i}" aria-pressed="${on[i]}">
+    <span class="fi"><svg viewBox="0 0 24 24"><path d="${f.ic}"/></svg></span><span class="ft"><b>${f.n}</b><small>${f.s}</small></span>
+    <span class="fs">Save ${money(f.save)}/yr<small>${money(f.cost)} fix</small></span><span class="fc"><svg viewBox="0 0 24 24"><path d="M6 12l4 4 8-8"/></svg></span></button></li>`).join("");
+  const f = FX[sel], st = $("stat"); st.classList.toggle("off", !on[sel]);
+  $("statIc").setAttribute("d", on[sel] ? "M6 12l4 4 8-8" : "M12 6v12M6 12h12");
+  $("statL").textContent = on[sel] ? `${f.on} · Save ${money(f.save)}/yr` : `Not yet · Save ${money(f.save)}/yr`;
+};
+$("fxl").addEventListener("click", e => { const b = e.target.closest("[data-fx]"); if (!b) return; const i = +b.dataset.fx;
+  if (i !== sel) { sel = i; showFix(i); setX(on[i] ? 100 : 0, false); requestAnimationFrame(() => requestAnimationFrame(() => { on[i] = !on[i]; setX(on[i] ? 0 : 100, true); drawCard(); })); drawCard(); return; }
+  on[i] = !on[i]; setX(on[i] ? 0 : 100, true); drawCard(); });
+$("sToday").addEventListener("click", () => { on.fill(false); setX(100, true); drawCard(); });
+$("sFix").addEventListener("click", () => { on.fill(true); setX(0, true); drawCard(); });
+baR.addEventListener("input", e => setX(e.target.value, false));
+showFix(0); drawCard();
+
+// wildfire risk check
+$("mapBtn").addEventListener("click", async () => { const a = $("wa").value.trim(); if (!a) { $("rmsg").textContent = "Search your address on the map, then come back here to book your checkup."; return; }
+  try { await navigator.clipboard.writeText(a); $("rmsg").textContent = "Address copied. Paste it into the map's search box."; } catch { $("rmsg").textContent = "Type your address into the map's search box."; } });
+$("riskStart").addEventListener("click", () => { const a = $("wa").value.trim(); const r = f.querySelector('input[name=who][value="Homeowner"]'); if (r) { r.checked = true; mode(); }
+  if (a && $("ad")) $("ad").value = a; if ($("ms") && a && !$("ms").value) $("ms").value = "I looked up my home on Utah's wildfire risk map.";
+  try { dlg.showModal(); } catch { dlg.setAttribute("open", ""); } });
+
+// sticky call bar on phones: appears after the hero buttons scroll away
+const heroActs = document.querySelector(".hero .acts"), mbar = $("mbar");
+if (heroActs && "IntersectionObserver" in window) { const mo = new IntersectionObserver(es => mbar.classList.toggle("show", !es[0].isIntersecting && es[0].boundingClientRect.top < 0)); mo.observe(heroActs); }
+else mbar.classList.add("show");
+
+// FAQ
+const FAQ = [
+  ["Does the checkup cost anything?", "No. The checkup and assessment are free. You only pay for fixes you approve."],
+  ["Do I have to buy insurance from you?", "No. Fixes are billed on their own. Take our report to any agent."],
+  ["Can I find out why I was flagged for wildfire?", "Yes. Utah law lets you ask your insurer to explain. We'll help you ask."],
+  ["What if no one will insure me right now?", "We get you covered now, fix the home, and move you to a better policy at renewal."],
+  ["Where do you work?", "The Wasatch Front, the Wasatch Back and Southern Utah."]
+];
+$("faqlist").innerHTML = FAQ.map(([q, a], i) => `<details${i === 0 ? " open" : ""}><summary>${q}</summary><p>${a}</p></details>`).join("");
+
+// platform screens
+const pnav = $("pnav"); let pi = 0, ptimer;
+const setP = i => { pi = i; pnav.querySelectorAll("button").forEach(b => b.setAttribute("aria-selected", +b.dataset.p === i));
+  document.querySelectorAll(".amain").forEach(s => s.classList.toggle("on", +s.dataset.s === i)); document.querySelectorAll(".aside a[data-a]").forEach(a => a.classList.toggle("on", +a.dataset.a === i)); };
+const stopAuto = () => { clearInterval(ptimer); ptimer = null; userPicked = true; }; let userPicked = false;
+pnav.addEventListener("click", e => { const b = e.target.closest("[data-p]"); if (b) { stopAuto(); setP(+b.dataset.p); } });
+document.querySelector(".aside").addEventListener("click", e => { const a = e.target.closest("[data-a]"); if (a) { stopAuto(); setP(+a.dataset.a); } });
+if (!still) { const pio = new IntersectionObserver(es => { clearInterval(ptimer); if (es[0].isIntersecting && !userPicked) ptimer = setInterval(() => setP((pi + 1) % 3), 5200); }); pio.observe($("platform")); }
+
+// get started dialog
+const dlg = $("dlg"), f = $("f"), er = $("er");
+const mode = () => { const who = f.querySelector("input[name=who]:checked").value; $("coRow").hidden = who === "Homeowner"; ["whyRow", "upRow"].forEach(id => $(id).hidden = who !== "Homeowner");
+  $("adRow").firstChild.textContent = who === "Agent" ? "Client's home address (optional)" : "Home address";
+  $("dlgT").textContent = who === "Agent" ? "Refer a client" : who === "Other" ? "Let's talk" : "Free coverage checkup"; };
+const pick = v => { const r = f.querySelector(`input[name=who][value="${v}"]`); if (r) r.checked = true; mode(); };
+f.addEventListener("change", e => { if (e.target.name === "who") mode(); });
+document.addEventListener("click", e => { const s = e.target.closest("[data-start]"); if (!s) return; e.preventDefault();
+  const v = s.dataset.start; if (!f.querySelector("input[name=who]")) { try { dlg.showModal(); } catch { dlg.setAttribute("open", ""); } return; } if (v === "agent") pick("Agent"); else if (v === "other") pick("Other"); else if (v === "care") { pick("Homeowner"); $("why").value = "Interested in Home Care"; } else if (v) pick("Homeowner"); else mode();
+  try { dlg.showModal(); } catch { dlg.setAttribute("open", ""); } });
+$("dlgX").addEventListener("click", () => dlg.close());
+dlg.addEventListener("click", e => { if (e.target === dlg) dlg.close(); });
+const fileIn = $("file"), drop = $("drop");
+const setFile = file => { if (file) $("fname").textContent = `${file.name} · you'll attach it in the next step`; };
+drop.addEventListener("click", () => fileIn.click()); drop.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); fileIn.click(); } });
+fileIn.addEventListener("change", () => setFile(fileIn.files[0]));
+let dropped = null;
+["dragover", "dragenter"].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.add("over"); }));
+["dragleave", "drop"].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.remove("over"); if (t === "drop") { dropped = e.dataTransfer.files[0]; setFile(dropped); } }));
+f.addEventListener("submit", e => {
+  e.preventDefault(); const v = Object.fromEntries(new FormData(f)), who = v.who;
+  if (!v.nm.trim() || !v.ct.trim()) { er.textContent = "Please add your name and a phone number or email."; er.hidden = false; return; }
+  const file = fileIn.files[0] || dropped, home = who === "Homeowner";
+  const body = [`I am a: ${who}`, `Name: ${v.nm}`, `Contact: ${v.ct}`, `Address: ${v.ad || "not given"}`, home ? null : `Company: ${v.co || "not given"}`, home ? `Situation: ${v.why}` : null, home ? `Renewal date: ${v.dt || "not given"}` : null, file ? `Report: ${file.name} (attached)` : null, v.ms ? `\n${v.ms}` : null].filter(x => x != null).join("\n");
+  const href = "mailto:donavanstrom@gmail.com?subject=" + encodeURIComponent(home ? "Relook checkup request" : who === "Agent" ? "Relook client referral" : "Relook inquiry") + "&body=" + encodeURIComponent(body);
+  f.innerHTML = `<div class="done" style="display:grid;gap:14px"><h3>One last step</h3><p class="mut">Send this to us from your email app${file ? `, and attach <b>${esc(file.name)}</b>` : ""}. Or copy it and text it to 801-362-4928.</p><pre>${esc(body)}</pre>
+    <div class="acts"><a class="btn pri" href="${href}">Open in email</a><button class="btn sec" type="button" id="cp">Copy text</button></div></div>`;
+  $("cp").addEventListener("click", async ev => { try { await navigator.clipboard.writeText(body); ev.target.textContent = "Copied"; } catch { ev.target.textContent = "Select the text above to copy"; } });
+});
+const lg = $("legalDlg");
+document.addEventListener("click", e => { const l = e.target.closest("[data-legal]"); if (!l) return; e.preventDefault(); $("lgT").textContent = l.dataset.legal; try { lg.showModal(); } catch { lg.setAttribute("open", ""); } });
+$("lgX").addEventListener("click", () => lg.close());
+}
+</script>
+</body>
+</html>
