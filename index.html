@@ -20,10 +20,10 @@
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="canonical" href="https://relookrisk.com/">
-<meta name="description" content="Dropped by your insurer or hit with a big renewal increase? Relook fixes what insurers flag on your Utah home, documents the work, and shops your home to carriers that want it.">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap">
+<script type="application/ld+json">[{"@context": "https://schema.org", "@type": ["InsuranceAgency", "HomeAndConstructionBusiness"], "@id": "https://relookrisk.com/#business", "name": "Relook", "url": "https://relookrisk.com/", "logo": "https://relookrisk.com/relook-logo.png", "image": "https://relookrisk.com/og-image.jpg", "description": "Relook fixes what Utah insurers flag on a home (brush, roofs, vents), documents the work, and shops the home to insurance carriers.", "telephone": "+1-801-362-4928", "email": "donavan@relookrisk.com", "priceRange": "Free coverage checkup", "areaServed": [{"@type": "AdministrativeArea", "name": "Utah County, Utah"}, {"@type": "AdministrativeArea", "name": "Salt Lake County, Utah"}, {"@type": "AdministrativeArea", "name": "Wasatch Back, Utah"}, {"@type": "AdministrativeArea", "name": "Southern Utah"}, {"@type": "State", "name": "Utah"}], "founder": {"@type": "Person", "name": "Donavan Strom", "jobTitle": "Licensed Utah property and casualty producer"}, "knowsAbout": ["Homeowners insurance nonrenewal", "Wildfire mitigation", "Defensible space", "Roof replacement", "Ember-resistant vents", "IBHS Wildfire Prepared Home"]}, {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Does the checkup cost anything?", "acceptedAnswer": {"@type": "Answer", "text": "No. The checkup and assessment are free. You only pay for fixes you approve."}}, {"@type": "Question", "name": "Do I have to buy insurance from you?", "acceptedAnswer": {"@type": "Answer", "text": "No. Fixes are billed on their own. Take our report to any agent."}}, {"@type": "Question", "name": "Can I find out why I was flagged for wildfire?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. Utah law lets you ask your insurer to explain a nonrenewal or a 20% or larger increase tied to wildfire risk. We'll help you ask."}}, {"@type": "Question", "name": "What if no one will insure me right now?", "acceptedAnswer": {"@type": "Answer", "text": "We get you covered now, fix the home, and move you to a better policy at renewal."}}, {"@type": "Question", "name": "Where do you work?", "acceptedAnswer": {"@type": "Answer", "text": "Utah County, Salt Lake, the Wasatch Back and Southern Utah."}}]}]</script>
+<meta name="description" content="Dropped by your insurer or facing a big renewal increase? Relook fixes what Utah insurers flag, proves the work, and finds you better coverage.">
+<link rel="preload" href="fonts/geist.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="img/hero.webp" as="image" fetchpriority="high">
 <style>
 /* VOICE premium property-tech startup: calm, exact, reassuring; few words, lots of air
    IDEA the Relook home file: the insurer's letter, the fixes, the proof and the new policy, in order
@@ -31,6 +31,7 @@
    COLOUR white #FFFFFF, always light, charcoal #171816, Relook red #EC000E accent (the logo's exact red), light grey bands #EFEDE7
    TYPE Geist throughout: large tight headlines, quiet grey supporting text
    LAYOUT full-width bands, 1200px content, rounded 20px media; phone stacks every section in one column */
+@font-face{font-family:Geist;src:url(fonts/geist.woff2) format("woff2");font-weight:100 900;font-style:normal;font-display:swap}
 :root{color-scheme:light;
 --bg:light-dark(#FFFFFF,#121412);--surf:light-dark(#FFFFFF,#1A1D1A);--band:light-dark(#F5F4F1,#171A17);--ink:light-dark(#171816,#F1EFE9);--mut:light-dark(#5F635D,#A7ACA4);
 --line:light-dark(#E4E0D7,#2A2E2A);--acc:light-dark(#D6000D,#FF7A80);--gbtn:light-dark(#EC000E,#EC000E);--gsoft:light-dark(#FDE6E7,#3A1A1C);--ph:light-dark(#E6E2D9,#222622);
@@ -130,8 +131,8 @@ img{max-width:100%;display:block}
 /* process */
 .steps{list-style:none;margin:clamp(48px,6vw,80px) 0 0;padding:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));position:relative}
 .steps::before{content:"";position:absolute;left:0;right:0;top:27px;height:1px;background:var(--line)}
-.steps .fill{position:absolute;left:0;top:27px;height:1px;background:var(--acc);width:0;transition:width 1.6s cubic-bezier(.2,.7,.2,1)}
-.steps.on .fill{width:100%}
+.steps::after{content:"";position:absolute;left:0;top:27px;height:1px;background:var(--acc);width:0;transition:width 1.6s cubic-bezier(.2,.7,.2,1)}
+.steps.on::after{width:100%}
 .steps li{position:relative;padding-right:24px}
 .sn{position:relative;z-index:1;width:56px;height:56px;border-radius:50%;background:var(--bg);border:1px solid var(--line);display:grid;place-items:center;font-size:14px;font-weight:500;font-variant-numeric:tabular-nums;color:var(--mut);transition:background .4s,color .4s,border-color .4s}
 .grey .sn{background:var(--band)}
@@ -206,8 +207,8 @@ img{max-width:100%;display:block}
 .pnav button{width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--line);padding:18px 0;cursor:pointer;color:var(--mut);font:inherit;display:grid;gap:4px;transition:color .2s}
 .pnav button b{font-weight:500;font-size:17px;color:var(--mut);transition:color .2s}
 .pnav button span{font-size:14.5px;max-height:0;overflow:hidden;transition:max-height .4s,opacity .3s;opacity:0}
-.pnav button[aria-selected=true] b{color:var(--ink)}
-.pnav button[aria-selected=true] span{max-height:80px;opacity:1}
+.pnav button[aria-pressed=true] b{color:var(--ink)}
+.pnav button[aria-pressed=true] span{max-height:80px;opacity:1}
 .pnav button:hover b{color:var(--ink)}
 .app{background:var(--surf);border:1px solid var(--line);border-radius:20px;box-shadow:0 2px 4px rgba(23,24,22,.03),0 30px 80px rgba(23,24,22,.10);overflow:hidden;font-size:14px}
 .chrome{display:flex;align-items:center;gap:8px;padding:12px 16px;border-bottom:1px solid var(--line);background:var(--bg)}
@@ -217,14 +218,14 @@ img{max-width:100%;display:block}
 .aside{border-right:1px solid var(--line);padding:18px 12px;display:flex;flex-direction:column;gap:2px;background:var(--bg)}
 .aside .prop{padding:6px 10px 16px;font-size:13px}
 .aside .prop b{display:block;font-size:14px;font-weight:600}
-.aside a{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:8px;text-decoration:none;color:var(--mut);font-size:13.5px;cursor:pointer;border:1px solid transparent}
-.aside a.on{background:var(--surf);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.05);border-color:var(--line)}
+.aside a,.aside button{font:inherit;background:none;text-align:left;width:100%;display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:8px;text-decoration:none;color:var(--mut);font-size:13.5px;cursor:pointer;border:1px solid transparent}
+.aside button.on{background:var(--surf);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.05);border-color:var(--line)}
 .aside svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 .amain{padding:22px 24px;display:none;flex-direction:column;gap:16px}
 .amain.on{display:flex;animation:fade .45s ease}
 @keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 .ah{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
-.ah h4{font-size:19px;letter-spacing:-.02em}
+.ah .h4{font-size:19px;letter-spacing:-.02em;font-weight:600}
 .kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
 .kpi{border:1px solid var(--line);border-radius:12px;padding:12px 14px}
 .kpi span{font-size:12.5px;color:var(--mut)}
@@ -334,7 +335,7 @@ img{max-width:100%;display:block}
 /* footer */
 footer{padding:72px max(5vw,20px) 40px;font-size:14.5px}
 .fg{display:grid;grid-template-columns:minmax(0,1.6fr) repeat(3,minmax(0,1fr));gap:32px}
-.fg h4{font-size:13.5px;font-weight:500;color:var(--mut);letter-spacing:0;margin-bottom:14px}
+.fg .fh4{font-size:13.5px;font-weight:500;color:var(--mut);letter-spacing:0;margin-bottom:14px}
 .fg ul{list-style:none;margin:0;padding:0;display:grid;gap:10px}
 .fg a{text-decoration:none;transition:color .2s}
 .fg a:hover{color:var(--acc)}
@@ -362,14 +363,14 @@ dialog::backdrop{background:rgba(18,20,18,.5);backdrop-filter:blur(4px)}
 /* reveal on scroll */
 .rv{transition:opacity .9s cubic-bezier(.2,.7,.2,1),transform .9s cubic-bezier(.2,.7,.2,1)}
 .rv.pre{opacity:0;transform:translateY(24px)}
-@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.rv,.rv.pre{opacity:1;transform:none;transition:none}.steps .fill{transition:none}*{animation:none!important}}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.rv,.rv.pre{opacity:1;transform:none;transition:none}.steps::after{transition:none}*{animation:none!important}}
 /* responsive */
 @media (max-width:1080px){.nav a{padding:8px 9px}.abody{grid-template-columns:minmax(0,1fr)}.aside{display:none}}
 @media (max-width:960px){.nav{display:none}.menu{display:grid;place-items:center;margin-left:8px}.top .btn{margin-left:auto}
   .nav.open{display:flex;flex-direction:column;position:absolute;top:68px;left:0;right:0;background:var(--bg);border-bottom:1px solid var(--line);padding:12px max(4vw,20px) 20px}
   .nav.open a{font-size:17px;padding:12px 0;border-radius:0;border-bottom:1px solid var(--line)}
   .htext,.split,.plat,.prot,.about{grid-template-columns:minmax(0,1fr)}.htext{align-items:start}
-  .steps{grid-template-columns:minmax(0,1fr)}.steps::before{left:27px;right:auto;top:0;bottom:0;width:1px;height:auto}.steps .fill{left:27px;top:0;width:1px;height:0;transition:height 1.6s cubic-bezier(.2,.7,.2,1)}.steps.on .fill{height:100%;width:1px}
+  .steps{grid-template-columns:minmax(0,1fr)}.steps::before{left:27px;right:auto;top:0;bottom:0;width:1px;height:auto}.steps::after{left:27px;top:0;width:1px;height:0;transition:height 1.6s cubic-bezier(.2,.7,.2,1)}.steps.on::after{height:100%;width:1px}
   .steps li{display:grid;grid-template-columns:56px minmax(0,1fr);column-gap:22px;padding:0 0 36px}.steps li>*:not(.sn){grid-column:2}.steps h3{margin:12px 0 8px}.steps .mini{max-width:360px}
   .final{grid-template-columns:minmax(0,1fr)}.final .ph{min-height:300px;order:-1}.pmedia{max-width:520px}.plan{transform:none}}
 @media (max-width:760px){.three,.paths{grid-template-columns:minmax(0,1fr)}.fg{grid-template-columns:repeat(2,minmax(0,1fr))}.fg>div:first-child{grid-column:1/-1}.ba{aspect-ratio:4/3.4}.hmedia .ph{aspect-ratio:4/3.6}.est{grid-template-columns:minmax(0,1fr)}.kpi b{font-size:19px}.kpi{padding:10px}.est div:nth-child(3){display:none}.path{min-height:0}}
@@ -379,7 +380,7 @@ dialog::backdrop{background:rgba(18,20,18,.5);backdrop-filter:blur(4px)}
 <body>
 
 <header class="top" id="topbar"><div class="in">
-  <a href="#top" aria-label="Relook home"><img class="logo" src="relook-logo.png" alt="Relook" width="113" height="24"></a>
+  <a href="#top" aria-label="Relook home"><img class="logo" src="relook-logo-sm.png" alt="Relook" width="113" height="24"></a>
   <nav class="nav" id="nav" aria-label="Main">
     <a href="#how">How It Works</a><a href="#homeowners">For Homeowners</a><a href="#partners">For Agents</a><a href="#care">Home Care</a><a href="#about">About</a>
   </nav>
@@ -399,7 +400,7 @@ dialog::backdrop{background:rgba(18,20,18,.5);backdrop-filter:blur(4px)}
       </div>
     </div>
     <div class="hmedia rv">
-      <div class="ph" data-need="Hero photo: Utah foothill home, clean roofline, brush cleared around the house, evening light"><img src="img/hero.jpg" alt="A Utah foothill home with a clean roofline and cleared brush"><div class="need"><span></span></div></div>
+      <div class="ph" data-need="Hero photo: Utah foothill home, clean roofline, brush cleared around the house, evening light"><img src="img/hero.webp" alt="A Utah foothill home with a clean roofline and cleared brush" width="1408" height="768" fetchpriority="high"><div class="need"><span></span></div></div>
     </div>
     <div class="trust rv">
       <span><svg viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-3.4 8.3-8 9-4.6-.7-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg>Licensed Utah producer</span>
@@ -413,7 +414,7 @@ dialog::backdrop{background:rgba(18,20,18,.5);backdrop-filter:blur(4px)}
 <section class="band" id="work" style="padding-top:clamp(56px,7vw,96px)">
   <div class="in">
     <div class="split">
-      <div class="rv"><span class="kick">What we fix</span><h2>What each fix costs, and saves.</h2></div>
+      <div class="rv"><span class="kick">What we fix</span><h2>What do home fixes cost, and what can they save?</h2></div>
       <p class="lede rv">Tap a fix to see the change.</p>
     </div>
     <div class="fx-wrap">
@@ -426,7 +427,7 @@ dialog::backdrop{background:rgba(18,20,18,.5);backdrop-filter:blur(4px)}
           <input type="range" min="0" max="100" value="50" id="baR" aria-label="Drag to compare before and after">
           <div class="stat" id="stat"><span class="pc"><svg viewBox="0 0 24 24"><path id="statIc" d="M6 12l4 4 8-8"/></svg></span><span class="pl" id="statL"></span></div>
         </div>
-        <div class="bacap"><h3 id="baT"></h3><p id="baD"></p></div>
+        <div class="bacap"><h3 id="baT">Nothing that burns in the first 5 feet</h3><p id="baD"></p></div>
       </div>
       <aside class="pcard rv" aria-label="Example premium with fixes">
         <div class="phead"><span class="mut" style="font-size:15px">Annual premium</span>
@@ -449,7 +450,7 @@ dialog::backdrop{background:rgba(18,20,18,.5);backdrop-filter:blur(4px)}
   <div class="in risk rv">
     <div>
       <span class="kick">Free tool</span>
-      <h2>See what your insurer sees.</h2>
+      <h2>What is my home's wildfire risk?</h2>
       <p class="lede">Look up your home on Utah's wildfire risk map. We'll explain what it means.</p>
     </div>
     <div class="rbox">
@@ -469,13 +470,13 @@ dialog::backdrop{background:rgba(18,20,18,.5);backdrop-filter:blur(4px)}
 <section class="band" id="homeowners">
   <div class="in">
     <div class="split">
-      <h2 class="rv">Why homes get dropped.</h2>
+      <h2 class="rv">Why are Utah homes getting dropped by insurers?</h2>
       <p class="lede rv">Every dropped Utah home falls into one of three groups.</p>
     </div>
     <div class="three">
-      <article class="card pcardimg rv"><div class="cimg"><img src="img/hero.jpg" alt="A well-kept Utah home" loading="lazy"></div><div class="cb"><span class="tag n">No fixes needed</span><h3>Your insurer left Utah</h3><p>Nothing's wrong with the house. We shop you fast.</p></div></article>
-      <article class="card pcardimg rv"><div class="cimg"><img src="img/space-before.jpg" alt="Junipers and mulch against a house" loading="lazy" style="object-position:30% 50%"></div><div class="cb"><span class="tag">Most common</span><h3>A fixable risk</h3><p>Brush, vents or an old roof. We fix it, then shop you.</p></div></article>
-      <article class="card pcardimg rv"><div class="cimg"><img src="img/roof-before.jpg" alt="A badly worn roof" loading="lazy"></div><div class="cb"><span class="tag n">Bigger fix</span><h3>A hard case</h3><p>We cover you now, then move you back at renewal.</p></div></article>
+      <article class="card pcardimg rv"><div class="cimg"><img src="img/hero.webp" alt="A well-kept Utah home" loading="lazy"></div><div class="cb"><span class="tag n">No fixes needed</span><h3>Your insurer left Utah</h3><p>Nothing's wrong with the house. We shop you fast.</p></div></article>
+      <article class="card pcardimg rv"><div class="cimg"><img src="img/space-before.webp" alt="Junipers and mulch against a house" loading="lazy" style="object-position:30% 50%"></div><div class="cb"><span class="tag">Most common</span><h3>A fixable risk</h3><p>Brush, vents or an old roof. We fix it, then shop you.</p></div></article>
+      <article class="card pcardimg rv"><div class="cimg"><img src="img/roof-before.webp" alt="A badly worn roof" loading="lazy"></div><div class="cb"><span class="tag n">Bigger fix</span><h3>A hard case</h3><p>We cover you now, then move you back at renewal.</p></div></article>
     </div>
   </div>
 </section>
@@ -484,7 +485,7 @@ dialog::backdrop{background:rgba(18,20,18,.5);backdrop-filter:blur(4px)}
 <section class="band grey" id="how">
   <div class="in">
     <div class="split">
-      <div class="rv"><span class="kick">How Relook works</span><h2>Fix the house. Then fix the policy.</h2></div>
+      <div class="rv"><span class="kick">Fix the house. Then fix the policy.</span><h2>How does Relook get you covered again?</h2></div>
       <p class="lede rv">Any agent can shop a policy. We fix the house too.</p>
     </div>
     <ol class="steps" id="steps">
@@ -507,12 +508,12 @@ dialog::backdrop{background:rgba(18,20,18,.5);backdrop-filter:blur(4px)}
   <div class="in plat">
     <div class="rv">
       <span class="kick">Your Relook home file</span>
-      <h2>Your home file, all in one place.</h2>
+      <h2>What proof does my insurer need?</h2>
       <p class="lede" style="margin-top:20px">Letter, proof and quotes, ready for any insurer.</p>
-      <ul class="pnav" role="tablist" id="pnav">
-        <li><button role="tab" aria-selected="true" data-p="0"><b>Coverage checkup</b><span>Why you were dropped, and your deadline.</span></button></li>
-        <li><button role="tab" aria-selected="false" data-p="1"><b>Proof</b><span>Photos and invoices, ready to send.</span></button></li>
-        <li><button role="tab" aria-selected="false" data-p="2"><b>Policy quotes</b><span>Carrier quotes, side by side.</span></button></li>
+      <ul class="pnav" id="pnav">
+        <li><button type="button" aria-pressed="true" data-p="0"><b>Coverage checkup</b><span>Why you were dropped, and your deadline.</span></button></li>
+        <li><button type="button" aria-pressed="false" data-p="1"><b>Proof</b><span>Photos and invoices, ready to send.</span></button></li>
+        <li><button type="button" aria-pressed="false" data-p="2"><b>Policy quotes</b><span>Carrier quotes, side by side.</span></button></li>
       </ul>
     </div>
     <div class="rv">
@@ -521,12 +522,12 @@ dialog::backdrop{background:rgba(18,20,18,.5);backdrop-filter:blur(4px)}
         <div class="abody">
           <div class="aside">
             <div class="prop"><span class="mut">Home</span><b>Example home</b><span class="mut">Alpine, UT</span></div>
-            <a class="on" data-a="0"><svg viewBox="0 0 24 24"><path d="M6 3h9l3 3v15H6zM9 12h6M9 16h6"/></svg>Checkup</a>
-            <a data-a="1"><svg viewBox="0 0 24 24"><path d="M4 7h16v12H4zM9 7l1.5-2h3L15 7"/><circle cx="12" cy="13" r="3"/></svg>Proof</a>
-            <a data-a="2"><svg viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-3.4 8.3-8 9-4.6-.7-8-4-8-9V6z"/></svg>Quotes</a>
+            <button type="button" class="on" data-a="0"><svg viewBox="0 0 24 24"><path d="M6 3h9l3 3v15H6zM9 12h6M9 16h6"/></svg>Checkup</button>
+            <button type="button" data-a="1"><svg viewBox="0 0 24 24"><path d="M4 7h16v12H4zM9 7l1.5-2h3L15 7"/><circle cx="12" cy="13" r="3"/></svg>Proof</button>
+            <button type="button" data-a="2"><svg viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-3.4 8.3-8 9-4.6-.7-8-4-8-9V6z"/></svg>Quotes</button>
           </div>
           <div class="amain on" data-s="0">
-            <div class="ah"><h4>Coverage checkup</h4><span class="tag n">Renewal date: Feb 1</span></div>
+            <div class="ah"><b class="h4">Coverage checkup</b><span class="tag n">Renewal date: Feb 1</span></div>
             <div class="kpis"><div class="kpi"><span>Group</span><b>Fixable</b></div><div class="kpi"><span>Items flagged</span><b>4</b></div><div class="kpi"><span>Days left</span><b>58</b></div></div>
             <div class="doc"><div class="file"><i></i><span><b style="font-weight:500">Notice of nonrenewal</b><br><span class="mut">Received Nov 2 · 2 pages</span></span></div>
               <p>“…we will not renew this policy. <span class="hl">Reason: the property's wildfire risk score, including vegetation within 5 feet of the structure and unscreened vents.</span> You may request an explanation of this decision…”</p></div>
@@ -537,7 +538,7 @@ dialog::backdrop{background:rgba(18,20,18,.5);backdrop-filter:blur(4px)}
             </div>
           </div>
           <div class="amain" data-s="1">
-            <div class="ah"><h4>Fix list</h4><span class="tag">Approved by owner</span></div>
+            <div class="ah"><b class="h4">Fix list</b><span class="tag">Approved by owner</span></div>
             <div class="tbl">
               <div class="tr th"><span>Fix</span><span>Done by</span><span>Price</span></div>
               <div class="tr"><span><b>Clear brush and mulch, 0–5 ft</b><small>Highest impact</small></span><span class="mut">Relook crew</span><span>$650</span></div>
@@ -548,7 +549,7 @@ dialog::backdrop{background:rgba(18,20,18,.5);backdrop-filter:blur(4px)}
             <p class="mut" style="font-size:13px">Fix work is priced and billed on its own, separate from any policy.</p>
           </div>
           <div class="amain" data-s="1">
-            <div class="ah"><h4>Proof packet</h4><span class="tag">Ready to send</span></div>
+            <div class="ah"><b class="h4">Proof packet</b><span class="tag">Ready to send</span></div>
             <div><p class="mut" style="font-size:13px;margin-bottom:8px">Before and after photos · 12</p><div class="thumbs"><i></i><i></i><i></i><i></i></div></div>
             <div class="docs">
               <div><span class="file"><i></i></span><span><b style="font-weight:500">Defensible space invoice</b><small>Nov 20 · PDF</small></span></div>
@@ -558,7 +559,7 @@ dialog::backdrop{background:rgba(18,20,18,.5);backdrop-filter:blur(4px)}
             </div>
           </div>
           <div class="amain" data-s="2">
-            <div class="ah"><h4>Policy quotes</h4><span class="tag">4 carriers shopped</span></div>
+            <div class="ah"><b class="h4">Policy quotes</b><span class="tag">4 carriers shopped</span></div>
             <div class="est">
               <div class="pick"><span class="mut">Carrier A</span><b>$2,140<small class="mut" style="font-size:13px;font-weight:400"> /yr</small></b><small class="mut">Replacement cost · $1,000 deductible</small><span class="tag">Recommended</span></div>
               <div><span class="mut">Carrier B</span><b>$2,390<small class="mut" style="font-size:13px;font-weight:400"> /yr</small></b><small class="mut">Replacement cost · $1,000 deductible</small><span class="tag n">Good option</span></div>
@@ -581,7 +582,7 @@ dialog::backdrop{background:rgba(18,20,18,.5);backdrop-filter:blur(4px)}
   <div class="in prot">
     <div class="rv">
       <span class="kick">Relook Home Care</span>
-      <h2>Stay insurable, year after year.</h2>
+      <h2>How do I keep my home insurable?</h2>
       <p class="lede" style="margin-top:20px">Upkeep, a record of your home, and a policy check every year.</p>
       <div class="feat">
         <div><b>A record of your home</b></div>
@@ -594,7 +595,7 @@ dialog::backdrop{background:rgba(18,20,18,.5);backdrop-filter:blur(4px)}
       <button class="btn pri" type="button" data-start="care">Ask about Home Care <svg class="ar" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
     </div>
     <div class="pmedia rv">
-      <div class="ph" data-need="Photo: Relook tech checking a water heater or furnace, or a clean, well-kept roofline"><img src="img/protection.jpg" alt="A technician servicing home equipment"><div class="need"><span></span></div></div>
+      <div class="ph" data-need="Photo: Relook tech checking a water heater or furnace, or a clean, well-kept roofline"><img src="img/protection.webp" alt="A well-kept roofline with a gutter guard and screened vent"><div class="need"><span></span></div></div>
       <div class="plan" aria-label="Example home health card">
         <div style="display:flex;justify-content:space-between;align-items:center"><b style="font-weight:600">Home health: 86</b><span class="tag">Good</span></div>
         <div class="row"><span>Furnace filter</span><span class="mut">Due in 9 days</span></div>
@@ -609,7 +610,7 @@ dialog::backdrop{background:rgba(18,20,18,.5);backdrop-filter:blur(4px)}
 <section class="band grey" id="partners">
   <div class="in">
     <div class="split">
-      <div class="rv"><span class="kick">For agents and partners</span><h2>Keep the clients your carrier dropped.</h2></div>
+      <div class="rv"><span class="kick">For agents and partners</span><h2>How can agents keep clients their carrier dropped?</h2></div>
       <p class="lede rv">We fix the risk and hand you the proof. You keep the client and your commission.</p>
     </div>
     <div class="paths">
@@ -619,7 +620,7 @@ dialog::backdrop{background:rgba(18,20,18,.5);backdrop-filter:blur(4px)}
         <ul class="mut"><li>Free assessment within days</li><li>An insurer-ready photo report</li><li>No cost to you, ever</li></ul>
         <span class="go">Refer a client <svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
       </a>
-      <figure class="path ph2 rv"><img src="img/trees-after.jpg" alt="A side yard with the pine removed and the woodpile moved" loading="lazy"><figcaption>Proof your client's insurer can see.</figcaption></figure>
+      <figure class="path ph2 rv"><img src="img/trees-after.webp" alt="A side yard with the pine removed and the woodpile moved" loading="lazy"><figcaption>Proof your client's insurer can see.</figcaption></figure>
     </div>
     <div class="future rv"><span>We also work with</span><span class="tag">Realtors</span><span class="tag">Mortgage lenders</span><span class="tag">Roofers</span><span class="tag">HOAs</span></div>
     <p class="tiny rv" style="margin-top:22px">In Park City, a crew hardened a nonrenewed home and the owners kept their policy (KUTV, June 2025). Representative photo.</p>
@@ -629,7 +630,7 @@ dialog::backdrop{background:rgba(18,20,18,.5);backdrop-filter:blur(4px)}
 <!-- ABOUT -->
 <section class="band" id="about">
   <div class="in about">
-    <div class="rv"><span class="kick">About Relook</span><h2>Home fixes and insurance, in one.</h2></div>
+    <div class="rv"><span class="kick">About Relook</span><h2>Who is Relook?</h2></div>
     <div class="rv">
       <p class="lede">Relook is a Utah company led by Donavan Strom, a licensed P&amp;C producer. Fixes are always billed separately, and you can take our report to any agent.</p>
       <div class="facts">
@@ -644,8 +645,8 @@ dialog::backdrop{background:rgba(18,20,18,.5);backdrop-filter:blur(4px)}
 <!-- FAQ -->
 <section class="band grey" id="faq">
   <div class="in about">
-    <div class="rv"><span class="kick">Questions</span><h2>What homeowners ask us.</h2><p class="lede" style="margin-top:18px">Don't see yours? Call or text <a href="tel:+18013624928" style="white-space:nowrap">801-362-4928</a>.</p></div>
-    <div class="faq rv" id="faqlist"></div>
+    <div class="rv"><span class="kick">Questions</span><h2>What do homeowners ask us?</h2><p class="lede" style="margin-top:18px"><a href="/utah-home-insurance-not-renewed/">What to do if your home insurance isn't renewed</a><br><a href="/utah-wildfire-mitigation/">How to lower your wildfire risk</a></p><p class="lede" style="margin-top:18px">Don't see yours? Call or text <a href="tel:+18013624928" style="white-space:nowrap">801-362-4928</a>.</p></div>
+    <div class="faq rv" id="faqlist"><details open><summary>Does the checkup cost anything?</summary><p>No. The checkup and assessment are free. You only pay for fixes you approve.</p></details><details><summary>Do I have to buy insurance from you?</summary><p>No. Fixes are billed on their own. Take our report to any agent.</p></details><details><summary>Can I find out why I was flagged for wildfire?</summary><p>Yes. Utah law lets you ask your insurer to explain a nonrenewal or a 20% or larger increase tied to wildfire risk. We'll help you ask.</p></details><details><summary>What if no one will insure me right now?</summary><p>We get you covered now, fix the home, and move you to a better policy at renewal.</p></details><details><summary>Where do you work?</summary><p>Utah County, Salt Lake, the Wasatch Back and Southern Utah.</p></details></div>
   </div>
 </section>
 
@@ -657,7 +658,7 @@ dialog::backdrop{background:rgba(18,20,18,.5);backdrop-filter:blur(4px)}
       <p class="lede">Send us your letter. The checkup is free.</p>
       <button class="btn pri" type="button" data-start>Free coverage checkup <svg class="ar" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
     </div>
-    <div class="ph" data-need="Photo: Utah home at dusk, mountains behind, warm interior lights"><img src="img/cta.jpg" alt="A Utah home at dusk with warm lights inside"><div class="need"><span></span></div></div>
+    <div class="ph" data-need="Photo: Utah home at dusk, mountains behind, warm interior lights"><img src="img/cta.webp" alt="A Utah home at dusk with warm lights inside"><div class="need"><span></span></div></div>
   </div>
 </section>
 </main>
@@ -665,10 +666,10 @@ dialog::backdrop{background:rgba(18,20,18,.5);backdrop-filter:blur(4px)}
 <footer>
   <div class="in">
     <div class="fg">
-      <div><img class="logo" src="relook-logo.png" alt="Relook" width="113" height="24" style="margin-bottom:16px"><p class="mut" style="max-width:34ch">Home fixes and insurance for Utah homeowners.</p><p class="mut" style="margin-top:12px"><a href="tel:+18013624928">801-362-4928</a><br><a href="mailto:donavan@relookrisk.com">donavan@relookrisk.com</a></p></div>
-      <div><h4>Homeowners</h4><ul><li><a href="#how">How It Works</a></li><li><a href="#work">What we fix</a></li><li><a href="#care">Home Care</a></li><li><a href="#faq">FAQ</a></li></ul></div>
-      <div><h4>Partners</h4><ul><li><a href="#partners">Insurance agents</a></li><li><a href="#" data-start="agent">Refer a client</a></li><li><a href="#" data-start="other">Realtors and lenders</a></li></ul></div>
-      <div><h4>Company</h4><ul><li><a href="#about">About</a></li><li><a href="#" data-start>Contact</a></li><li><a href="#" data-legal="Privacy Policy">Privacy Policy</a></li><li><a href="#" data-legal="Terms of Service">Terms of Service</a></li></ul></div>
+      <div><img class="logo" src="relook-logo-sm.png" alt="Relook" width="113" height="24" style="margin-bottom:16px"><p class="mut" style="max-width:34ch">Home fixes and insurance for Utah homeowners.</p><p class="mut" style="margin-top:12px"><a href="tel:+18013624928">801-362-4928</a><br><a href="mailto:donavan@relookrisk.com">donavan@relookrisk.com</a></p></div>
+      <div><p class="fh4">Homeowners</p><ul><li><a href="#how">How It Works</a></li><li><a href="#work">What we fix</a></li><li><a href="#care">Home Care</a></li><li><a href="#faq">FAQ</a></li><li><a href="/utah-home-insurance-not-renewed/">If you're not renewed</a></li><li><a href="/utah-wildfire-mitigation/">Wildfire mitigation</a></li></ul></div>
+      <div><p class="fh4">Partners</p><ul><li><a href="#partners">Insurance agents</a></li><li><a href="#" data-start="agent">Refer a client</a></li><li><a href="#" data-start="other">Realtors and lenders</a></li></ul></div>
+      <div><p class="fh4">Company</p><ul><li><a href="#about">About</a></li><li><a href="#" data-start>Contact</a></li><li><a href="#" data-legal="Privacy Policy">Privacy Policy</a></li><li><a href="#" data-legal="Terms of Service">Terms of Service</a></li></ul></div>
     </div>
     <div class="legal">
       <p>Fix work is priced and billed separately from any insurance policy. No discount on work depends on buying a policy from us, and you're free to use any agent. Coverage is subject to each insurer's underwriting; we can't promise any carrier will offer a policy.</p>
@@ -738,7 +739,7 @@ if (!still && "IntersectionObserver" in window) {
     el.style.transitionDelay = Math.min(i, 5) * 70 + "ms"; el.classList.remove("pre"); io.unobserve(el); } }), { rootMargin: "0px 0px -8% 0px" });
   rv.forEach(el => { if (el.getBoundingClientRect().top > innerHeight * 0.92) { el.classList.add("pre"); io.observe(el); } });
 }
-const steps = $("steps"); steps.insertAdjacentHTML("afterbegin", '<span class="fill" aria-hidden="true"></span>');
+const steps = $("steps");
 const sio = new IntersectionObserver(es => { if (es[0].isIntersecting) { steps.classList.add("on"); sio.disconnect(); } }, { threshold: 0.3 }); sio.observe(steps);
 
 // fixes: photos, itemized cost and premium savings (illustrative example home)
@@ -758,7 +759,7 @@ const money = n => "$" + Math.round(n).toLocaleString("en-US");
 const ba = $("ba"), baR = $("baR");
 const setX = (x, anim) => { ba.classList.toggle("anim", !!anim && !still); ba.style.setProperty("--x", x + "%"); baR.value = x; };
 const showFix = i => { const x = FX[i];
-  [["baB", "-before", x.b], ["baA", "-after", x.a]].forEach(([id, suf, need]) => { const ph = $(id), img = ph.querySelector("img"); ph.dataset.need = need; ph.classList.remove("missing"); img.alt = need.replace(/^(Before|After): /, ""); img.src = `img/${x.k}${suf}.jpg`; watchImg(ph); });
+  [["baB", "-before", x.b], ["baA", "-after", x.a]].forEach(([id, suf, need]) => { const ph = $(id), img = ph.querySelector("img"); ph.dataset.need = need; ph.classList.remove("missing"); img.alt = need.replace(/^(Before|After): /, ""); img.src = `img/${x.k}${suf}.webp`; watchImg(ph); });
   $("baT").textContent = x.t; $("baD").textContent = x.d; };
 const drawCard = () => {
   const saved = FX.reduce((a, f, i) => a + (on[i] ? f.save : 0), 0), cost = FX.reduce((a, f, i) => a + (on[i] ? f.cost : 0), 0), n = on.filter(Boolean).length;
@@ -794,19 +795,12 @@ if (heroActs && "IntersectionObserver" in window) { const mo = new IntersectionO
 else mbar.classList.add("show");
 
 // FAQ
-const FAQ = [
-  ["Does the checkup cost anything?", "No. The checkup and assessment are free. You only pay for fixes you approve."],
-  ["Do I have to buy insurance from you?", "No. Fixes are billed on their own. Take our report to any agent."],
-  ["Can I find out why I was flagged for wildfire?", "Yes. Utah law lets you ask your insurer to explain. We'll help you ask."],
-  ["What if no one will insure me right now?", "We get you covered now, fix the home, and move you to a better policy at renewal."],
-  ["Where do you work?", "The Wasatch Front, the Wasatch Back and Southern Utah."]
-];
-$("faqlist").innerHTML = FAQ.map(([q, a], i) => `<details${i === 0 ? " open" : ""}><summary>${q}</summary><p>${a}</p></details>`).join("");
+
 
 // platform screens
 const pnav = $("pnav"); let pi = 0, ptimer;
-const setP = i => { pi = i; pnav.querySelectorAll("button").forEach(b => b.setAttribute("aria-selected", +b.dataset.p === i));
-  document.querySelectorAll(".amain").forEach(s => s.classList.toggle("on", +s.dataset.s === i)); document.querySelectorAll(".aside a[data-a]").forEach(a => a.classList.toggle("on", +a.dataset.a === i)); };
+const setP = i => { pi = i; pnav.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", +b.dataset.p === i));
+  document.querySelectorAll(".amain").forEach(s => s.classList.toggle("on", +s.dataset.s === i)); document.querySelectorAll(".aside [data-a]").forEach(a => a.classList.toggle("on", +a.dataset.a === i)); };
 const stopAuto = () => { clearInterval(ptimer); ptimer = null; userPicked = true; }; let userPicked = false;
 pnav.addEventListener("click", e => { const b = e.target.closest("[data-p]"); if (b) { stopAuto(); setP(+b.dataset.p); } });
 document.querySelector(".aside").addEventListener("click", e => { const a = e.target.closest("[data-a]"); if (a) { stopAuto(); setP(+a.dataset.a); } });
@@ -852,6 +846,7 @@ f.addEventListener("submit", async e => {
     <div class="acts"><a class="btn pri" href="${href}">Open in email</a><button class="btn sec" type="button" id="cp">Copy text</button></div></div>`;
   $("cp").addEventListener("click", async ev => { try { await navigator.clipboard.writeText(body); ev.target.textContent = "Copied"; } catch { ev.target.textContent = "Select the text above to copy"; } });
 });
+if (location.hash === "#checkup") { try { dlg.showModal(); } catch { dlg.setAttribute("open", ""); } }
 const lg = $("legalDlg");
 document.addEventListener("click", e => { const l = e.target.closest("[data-legal]"); if (!l) return; e.preventDefault(); $("lgT").textContent = l.dataset.legal; try { lg.showModal(); } catch { lg.setAttribute("open", ""); } });
 $("lgX").addEventListener("click", () => lg.close());
