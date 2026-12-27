@@ -6,7 +6,7 @@
 <script>
 /* =====================================================================
    EDIT HERE: prices, findings, photo prompts and the insurer list.
-   Everything the homeowner sees in steps 2, 4 and 5 comes from this object.
+   Everything the homeowner sees in steps 2, 4, 5 and 6 comes from this object.
    ===================================================================== */
 const RELOOK = {
 
@@ -64,6 +64,19 @@ const RELOOK = {
     { id: "yard", title: "The yard, looking out", icon: "yard",
       text: "Stand at the back of the house and photograph the yard looking away from it.",
       questions: [{ id: "brush", ask: "Is there tall brush, dead trees, or scrub oak within 30 feet?", flagIf: "yes", finding: "brush", seen: "Tall brush, dead trees or scrub oak within 30 feet" }] }
+  ],
+
+  // INSURANCE DISCOUNTS to ask about. Amounts differ by insurer, so don't promise one here.
+  //   proof: what the homeowner can send their agent if they already have it
+  //   why:   shown when they don't have it yet
+  discounts: [
+    { id: "burglar", title: "Monitored security system", proof: "a certificate or recent bill from your alarm company", why: "A system watched by an alarm company can lower the risk of theft." },
+    { id: "fire", title: "Monitored fire or smoke alarm", proof: "a certificate or recent bill from your alarm company", why: "The fire department can be called even when nobody is home." },
+    { id: "shutoff", title: "Automatic water shutoff valve", proof: "the installer's invoice and a photo of the valve", why: "It shuts off the water when it senses a leak, before the damage spreads." },
+    { id: "leak", title: "Water leak sensors", proof: "photos of the sensors and the receipt", why: "They warn you early about a leak by a water heater, washer or sink." },
+    { id: "sprinklers", title: "Indoor fire sprinklers", proof: "a photo of a sprinkler head, or inspection paperwork", why: "They can control a fire before the fire department arrives." },
+    { id: "roof", title: "Impact-resistant (Class 4) roof", proof: "the roofer's invoice showing the shingle class", why: "It holds up better to hail. Ask your agent about it before you replace a roof." },
+    { id: "basics", title: "Deadbolts, smoke alarms and fire extinguishers", proof: "a photo of each", why: "These are low-cost basics that some insurers give credit for." }
   ],
 
   insurers: ["State Farm", "Farmers", "Allstate", "Bear River Mutual", "American Family", "Farm Bureau", "Nationwide", "Other", "Not sure"],
@@ -154,7 +167,7 @@ svg.ic .r{stroke:var(--red)}svg.ic .rf{stroke:var(--red);fill:var(--soft)}svg.ic
 .ck{position:relative;display:flex;gap:14px;align-items:flex-start;padding:16px;border:1.5px solid var(--edge);border-radius:14px;background:#fff;cursor:pointer}
 .ck input{flex:none;width:26px;height:26px;margin:0;accent-color:var(--red)}.ck b{display:block}
 .lnk{word-break:break-all;font-size:15px}
-.rep ul{margin:0;padding-left:20px}
+.rep ul{margin:0;padding-left:20px}.dis li{margin:0 0 8px}
 #print{display:none}
 @media (min-width:640px){h1{font-size:36px}}
 @media (prefers-reduced-motion:reduce){.spin{animation-duration:3s}.bar i{transition:none}}
@@ -179,7 +192,7 @@ svg.ic .r{stroke:var(--red)}svg.ic .rf{stroke:var(--red);fill:var(--soft)}svg.ic
 <form id="app" novalidate>
   <header class="head">
     <div class="row"><a href="/" aria-label="Relook home"><img src="/relook-logo-sm.png" alt="Relook" width="104" height="22"></a><span id="stepTxt"></span></div>
-    <div class="bar" id="bar" role="progressbar" aria-label="Progress" aria-valuemin="0" aria-valuemax="7"><i></i></div>
+    <div class="bar" id="bar" role="progressbar" aria-label="Progress" aria-valuemin="0" aria-valuemax="8"><i></i></div>
   </header>
   <main id="main"><noscript>This tool needs JavaScript. Please call or text 801-362-4928 and we'll help you directly.</noscript></main>
   <div class="nav" id="nav"></div>
@@ -198,6 +211,7 @@ svg.ic .r{stroke:var(--red)}svg.ic .rf{stroke:var(--red);fill:var(--soft)}svg.ic
   <input name="best_time"><textarea name="notes"></textarea>
   <input type="hidden" name="address"><input type="hidden" name="insurer"><input type="hidden" name="what_happened">
   <input type="hidden" name="zone_result"><textarea name="findings_summary"></textarea>
+  <textarea name="discounts"></textarea>
   <input type="hidden" name="estimate_range"><input type="hidden" name="referred_by">
   <input type="hidden" name="report_link">
 </form>
@@ -224,12 +238,13 @@ const range = (a, b) => `${money(a)}-${money(b)}`;
 /* ---------- screens ---------- */
 const P = RELOOK.prompts;
 const SCREENS = [{ n: "welcome", step: 1 }, { n: "home", step: 2 }, { n: "zone", step: 3 },
-  ...P.map((p, k) => ({ n: "photo", step: 4, k })), { n: "report", step: 5 }, { n: "book", step: 6 }, { n: "done", step: 7 }];
+  ...P.map((p, k) => ({ n: "photo", step: 4, k })), { n: "extras", step: 5 }, { n: "report", step: 6 }, { n: "book", step: 7 }, { n: "done", step: 8 }];
+const STEPS = 8;
 const at = n => SCREENS.findIndex(s => s.n === n);
 
 /* ---------- saved progress ---------- */
 const KEY = "relook-assess", PKEY = "relook-assess-photo-";
-const fresh = () => ({ i: 0, home: {}, zone: null, answers: {}, contact: {}, agent: "", submitted: false, share: false, shareLetter: false, report: null });
+const fresh = () => ({ i: 0, home: {}, zone: null, answers: {}, extras: null, contact: {}, agent: "", submitted: false, share: false, shareLetter: false, report: null });
 let S = fresh(), photos = {};
 // Opened from a shared report link (/assess/#r=...): show that report and leave this phone's own answers alone.
 const VIEWING = (/^#r=([\w-]+)$/.exec(location.hash) || [])[1];
@@ -323,6 +338,8 @@ const buildReport = () => {
   const list = Object.values(found).sort((a, b) => order.indexOf(a.priority) - order.indexOf(b.priority));
   const low = list.reduce((t, f) => t + f.low, 0), high = list.reduce((t, f) => t + f.high, 0);
   return { list, unchecked, counts: order.map(o => [o, list.filter(f => f.priority === o).length]), total: list.length ? range(low, high) : "None",
+    // extras is null when the homeowner skipped that screen
+    discounts: S.extras && { have: RELOOK.discounts.filter(d => S.extras.includes(d.id)), ask: RELOOK.discounts.filter(d => !S.extras.includes(d.id)) },
     others: P.filter(p => photos[p.id] && !list.some(f => f.photoId === p.id)) };
 };
 const NOTE = "This is a preliminary self-check, not an official inspection. A Relook assessment confirms everything in person.";
@@ -337,6 +354,9 @@ const reportHTML = r => `<div class="rep">
     <p><strong>Why insurers care:</strong> ${esc(f.why)}</p>${f.fix ? `<p><strong>Typical fix:</strong> ${esc(f.fix)}</p>` : ""}<p class="price">Estimate: ${range(f.low, f.high)}</p></div></article>`).join("")
     : `<p>${r.unchecked.length === P.length ? "You haven't answered any checks yet, so there's nothing to report. Go back any time to add them." : "Nothing was flagged in the checks you answered."}</p>`}
   ${r.unchecked.length ? `<section class="box note"><h3>Not checked</h3><ul>${r.unchecked.map(t => `<li>${esc(t)}</li>`).join("")}</ul></section>` : ""}
+  ${r.discounts ? `<section class="box note"><h2>Insurance discounts to ask about</h2><p class="mut small">Each insurer sets its own discounts and some don't offer these. Ask your agent what you qualify for.</p>
+    ${r.discounts.have.length ? `<h3>You already have</h3><ul class="dis">${r.discounts.have.map(d => `<li><strong>${esc(d.title)}.</strong> Make sure you're getting credit. Send your agent ${esc(d.proof)}.</li>`).join("")}</ul>` : ""}
+    ${r.discounts.ask.length ? `<h3>Worth asking about before you buy</h3><ul class="dis">${r.discounts.ask.map(d => `<li><strong>${esc(d.title)}.</strong> ${esc(d.why)}</li>`).join("")}</ul>` : ""}</section>` : ""}
   ${r.others.length ? `<h2>Other photos</h2><div class="pics">${r.others.map(p => `<figure><img src="${esc(photos[p.id])}" alt="${esc(p.title)}"><figcaption>${esc(p.title)}</figcaption></figure>`).join("")}</div>` : ""}
 </div>`;
 const longDate = d => new Date(d).toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" });
@@ -359,7 +379,7 @@ const onlyLetter = () => Object.keys(photos).join() === "letter";
 const shareIds = () => photoIds.filter(id => photos[id] && (id !== "letter" || S.shareLetter || onlyLetter()));
 // Creates the report, or updates the one this phone already made, so its link never changes.
 const createReport = async () => {
-  const z = zoneNow(), body = { home: S.home, zone: z && z.status, answers: S.answers, photos: shareIds(), prices: Object.fromEntries(buildReport().list.map(f => [f.id, [f.low, f.high]])) };
+  const z = zoneNow(), body = { home: S.home, zone: z && z.status, answers: S.answers, extras: S.extras, photos: shareIds(), prices: Object.fromEntries(buildReport().list.map(f => [f.id, [f.low, f.high]])) };
   if (S.report) { body.id = S.report.id; body.key = S.report.key; }
   const j = await api("", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
   const same = S.report && S.report.id === j.id;
@@ -409,6 +429,8 @@ const VIEW = {
   photo: ({ k }) => { const p = P[k], a = S.answers[p.id] || {};
     return `<div style="display:grid;gap:8px"><p class="mut small">Photo ${k + 1} of ${P.length}</p>${H1(esc(p.title))}<p class="mut">${esc(p.text)}</p></div><div data-photo="${p.id}">${photoHTML(p.id)}</div>` +
       p.questions.map(q => `<fieldset><legend>${esc(q.ask)}</legend><div class="opts yn">${["yes", "no"].map(v => `<label class="opt"><input type="radio" data-q="${p.id}" name="${q.id}" value="${v}"${a[q.id] === v ? " checked" : ""}>${v === "yes" ? "Yes" : "No"}</label>`).join("")}</div></fieldset>`).join("") + ERR; },
+  extras: () => `<div style="display:grid;gap:8px">${H1("Could you be missing a discount?")}<p class="mut">Some insurers charge less for homes with these. Tap everything you already have. None? Just tap Next.</p></div>
+    <fieldset><legend class="small">I already have</legend><div class="opts">${RELOOK.discounts.map(d => `<label class="ck"><input type="checkbox" data-x="${d.id}"${(S.extras || []).includes(d.id) ? " checked" : ""}><b style="align-self:center;font-weight:500">${esc(d.title)}</b></label>`).join("")}</div></fieldset>`,
   report: () => H1("Your report") + `<p class="mut">${esc(fullAddress())}<br>${today()}</p>` + reportHTML(buildReport()) +
     `<div><button type="button" class="btn full" data-do="print">Download report</button><p class="mut small" style="margin-top:8px">In the window that opens, choose "Save as PDF" or share it.</p><p class="err" id="printMsg" role="alert"></p></div>`,
   book: () => H1("Book a free assessment") + `<p class="mut">We'll go over your report with you and answer your questions.</p>` +
@@ -436,7 +458,7 @@ const showShared = async () => {
   $("main").innerHTML = `<div class="load"><span class="spin"></span><span>Opening the report…</span></div>`;
   try {
     const d = await api("/" + VIEWING);
-    S = { ...fresh(), home: d.home, answers: d.answers, prices: d.prices, created: d.created, missing: d.expected - d.photos.length };
+    S = { ...fresh(), home: d.home, answers: d.answers, extras: d.extras || null, prices: d.prices, created: d.created, missing: d.expected - d.photos.length };
     if (d.zone) S.zone = { status: d.zone, address: fullAddress() };
     d.photos.forEach(id => { photos[id] = `/api/reports/${VIEWING}/photos/${id}`; });
     $("main").innerHTML = VIEW.shared(); fillPrint();
@@ -452,11 +474,11 @@ const show = (i, focus = true) => {
   if (i > at("home") && !S.home.happened) i = 0; // e.g. phone back button after "Start over"
   S.i = i; save(); const s = SCREENS[i];
   $("main").innerHTML = VIEW[s.n](s);
-  $("stepTxt").textContent = `Step ${s.step} of 7`;
+  $("stepTxt").textContent = `Step ${s.step} of ${STEPS}`;
   const done = s.step - 1 + (s.n === "photo" ? s.k / P.length : 0);
-  $("bar").firstElementChild.style.width = Math.max(4, (done + (s.n === "done" ? 1 : 0)) / 7 * 100) + "%"; $("bar").setAttribute("aria-valuenow", s.step);
+  $("bar").firstElementChild.style.width = Math.max(4, (done + (s.n === "done" ? 1 : 0)) / STEPS * 100) + "%"; $("bar").setAttribute("aria-valuenow", s.step);
   $("nav").hidden = s.n === "done";
-  $("nav").innerHTML = (i ? `<button type="button" class="btn" data-do="back">Back</button>` : "") + (s.n === "photo" ? `<button type="button" class="btn" data-do="skip">Skip</button>` : "") + `<button type="submit" class="btn pri" id="next">${NEXT[s.n] || "Next"}</button>`;
+  $("nav").innerHTML = (i ? `<button type="button" class="btn" data-do="back">Back</button>` : "") + (s.n === "photo" || s.n === "extras" ? `<button type="button" class="btn" data-do="skip">Skip</button>` : "") + `<button type="submit" class="btn pri" id="next">${NEXT[s.n] || "Next"}</button>`;
   if (s.n === "zone" && (!zoneNow() || S.zone.status === "error")) { $("zone").innerHTML = zoneBody(null); runZone(); }
   if (s.n === "report" || s.n === "done") fillPrint();
   if (s.n === "done") sendPhotos(); // also picks up where it left off after a refresh
@@ -500,6 +522,7 @@ const submit = async () => {
   const data = { "form-name": "assessment", "bot-field": hp, name: c.name.trim(), phone: c.phone || "", email: (c.email || "").trim(), best_time: c.best_time || "", notes: c.notes || "",
     address: fullAddress(), insurer: S.home.insurer, what_happened: S.home.happened, zone_result: z ? ZONE[z.status] : "Not checked",
     findings_summary: [...r.list.map(f => `${f.priority}: ${f.title} (${range(f.low, f.high)}). Reported: ${f.seen.join("; ")}.`), ...(r.list.length ? [] : ["No findings."]), ...(r.unchecked.length ? ["Not checked: " + r.unchecked.join(", ") + "."] : [])].join("\n"),
+    discounts: r.discounts ? `Has: ${r.discounts.have.map(d => d.title).join("; ") || "none"}\nNot ticked: ${r.discounts.ask.map(d => d.title).join("; ") || "none"}` : "Skipped",
     estimate_range: r.total, referred_by: S.agent, report_link: S.report ? reportLink() : S.shareFailed ? "Homeowner chose to share photos, but the link couldn't be created" : "Homeowner kept photos on their phone" };
   let ok = false;
   try { ok = (await fetch("/", { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: new URLSearchParams(data).toString() })).ok; } catch {}
@@ -512,15 +535,17 @@ const submit = async () => {
 $("app").addEventListener("submit", e => { e.preventDefault(); const s = SCREENS[S.i];
   if (s.n === "done" || $("next").disabled || (CHECK[s.n] && !CHECK[s.n](s))) return;
   if (s.n === "book") return submit();
+  if (s.n === "extras" && !S.extras) { S.extras = []; S.submitted = false; } // looked, and has none of them
   go(s.n === "report" && S.submitted ? at("done") : S.i + 1); });
 $("app").addEventListener("input", e => { const t = e.target;
+  if (t.dataset.x) { S.extras = (S.extras || []).filter(id => id !== t.dataset.x).concat(t.checked ? t.dataset.x : []); S.submitted = false; save(); return; }
   if (t.dataset.c) { S[t.dataset.c] = t.checked; if ($("letterRow")) $("letterRow").hidden = !S.share; $("noShare").hidden = S.share; save(); return; }
   if (t.dataset.g) S[t.dataset.g][t.name] = t.value; else if (t.dataset.q) (S.answers[t.dataset.q] ||= {})[t.name] = t.value; else return;
   if (t.dataset.g !== "contact") S.submitted = false; // changed answers can be sent again
   t.removeAttribute("aria-invalid"); if ($("err")) $("err").hidden = true; save(); });
 $("app").addEventListener("change", e => { const t = e.target; if (t.dataset.file && t.files[0]) addPhoto(t.dataset.file, t.files[0]); });
 $("app").addEventListener("click", e => { const b = e.target.closest("[data-do]"); if (!b) return;
-  ({ back, skip: () => go(S.i + 1), "fix-address": () => go(at("home")),
+  ({ back, skip: () => { if (SCREENS[S.i].n === "extras") { if (S.extras) S.submitted = false; S.extras = null; } go(S.i + 1); }, "fix-address": () => go(at("home")),
     recheck: () => { $("zone").innerHTML = zoneBody(null); runZone(); },
     print: () => { if (window.print) window.print(); else $("printMsg").textContent = "This browser can't save the report. Open this page in Safari or Chrome."; },
     reload: () => location.reload(), resend: sendPhotos,

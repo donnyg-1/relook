@@ -27,6 +27,7 @@ const clean = b => ({
   home: { street: text(b.home?.street, 120), city: text(b.home?.city, 60), zip: text(b.home?.zip, 10), insurer: text(b.home?.insurer, 60), happened: text(b.home?.happened, 60) },
   zone: ["in", "out", "error", "notfound"].includes(b.zone) ? b.zone : null,
   answers: Object.fromEntries(entries(b.answers).map(([p, a]) => [p, Object.fromEntries(entries(a).filter(([, v]) => v === "yes" || v === "no"))])),
+  extras: Array.isArray(b.extras) ? b.extras.filter(x => typeof x === "string" && NAME.test(x)).slice(0, 20) : null,
   prices: Object.fromEntries(entries(b.prices).filter(([, v]) => Array.isArray(v) && v.length === 2 && v.every(n => Number.isInteger(n) && n >= 0 && n < 1e6))),
   photos: [...new Set(Array.isArray(b.photos) ? b.photos : [])].filter(p => typeof p === "string" && NAME.test(p)).slice(0, MAX_PHOTOS)
 });
