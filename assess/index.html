@@ -67,7 +67,10 @@ const RELOOK = {
   ],
 
   insurers: ["State Farm", "Farmers", "Allstate", "Bear River Mutual", "American Family", "Farm Bureau", "Nationwide", "Other", "Not sure"],
-  whatHappened: ["Got a nonrenewal", "Got an inspection list", "Premium went way up", "Just want to be prepared"]
+  whatHappened: ["Got a nonrenewal", "Got an inspection list", "Premium went way up", "Just want to be prepared"],
+
+  // Days a shared report stays online. Also change KEEP_DAYS in netlify/lib/reports.mjs, which does the deleting.
+  keepDays: 90
 };
 /* ======================= END OF THE EDIT SECTION ======================= */
 </script>
@@ -148,6 +151,9 @@ svg.ic .r{stroke:var(--red)}svg.ic .rf{stroke:var(--red);fill:var(--soft)}svg.ic
 .pr.High{background:var(--red);color:#fff}.pr.Medium{background:var(--mut);color:#fff}
 .price{font-weight:600}
 .pics{display:grid;grid-template-columns:1fr 1fr;gap:12px}.pics figure{margin:0}.pics img{display:block;width:100%;height:120px;object-fit:cover;border-radius:10px}.pics figcaption{font-size:14px;color:var(--mut);margin-top:4px}
+.ck{position:relative;display:flex;gap:14px;align-items:flex-start;padding:16px;border:1.5px solid var(--edge);border-radius:14px;background:#fff;cursor:pointer}
+.ck input{flex:none;width:26px;height:26px;margin:0;accent-color:var(--red)}.ck b{display:block}
+.lnk{word-break:break-all;font-size:15px}
 .rep ul{margin:0;padding-left:20px}
 #print{display:none}
 @media (min-width:640px){h1{font-size:36px}}
@@ -177,7 +183,7 @@ svg.ic .r{stroke:var(--red)}svg.ic .rf{stroke:var(--red);fill:var(--soft)}svg.ic
   </header>
   <main id="main"><noscript>This tool needs JavaScript. Please call or text 801-362-4928 and we'll help you directly.</noscript></main>
   <div class="nav" id="nav"></div>
-  <footer class="foot">Your photos stay on your phone unless you send them to us.</footer>
+  <footer class="foot" id="foot">Your photos stay on your phone unless you send them to us.</footer>
 </form>
 
 <!-- Print / PDF version of the report, filled in by script -->
@@ -193,6 +199,7 @@ svg.ic .r{stroke:var(--red)}svg.ic .rf{stroke:var(--red);fill:var(--soft)}svg.ic
   <input type="hidden" name="address"><input type="hidden" name="insurer"><input type="hidden" name="what_happened">
   <input type="hidden" name="zone_result"><textarea name="findings_summary"></textarea>
   <input type="hidden" name="estimate_range"><input type="hidden" name="referred_by">
+  <input type="hidden" name="report_link">
 </form>
 
 <script>
@@ -222,16 +229,19 @@ const at = n => SCREENS.findIndex(s => s.n === n);
 
 /* ---------- saved progress ---------- */
 const KEY = "relook-assess", PKEY = "relook-assess-photo-";
-const fresh = () => ({ i: 0, home: {}, zone: null, answers: {}, contact: {}, agent: "", submitted: false });
+const fresh = () => ({ i: 0, home: {}, zone: null, answers: {}, contact: {}, agent: "", submitted: false, share: false, shareLetter: false, report: null });
 let S = fresh(), photos = {};
+// Opened from a shared report link (/assess/#r=...): show that report and leave this phone's own answers alone.
+const VIEWING = (/^#r=([\w-]+)$/.exec(location.hash) || [])[1];
+addEventListener("hashchange", () => location.reload());
 const photoIds = ["letter", ...P.map(p => p.id)];
-try {
+if (!VIEWING) try {
   S = Object.assign(S, JSON.parse(localStorage.getItem(KEY) || "{}"));
   photoIds.forEach(id => { const d = localStorage.getItem(PKEY + id); if (d) photos[id] = d; });
 } catch {}
 if (!SCREENS[S.i]) S.i = 0;
 const putState = () => localStorage.setItem(KEY, JSON.stringify(S));
-const save = () => { try { putState(); } catch { compactPhotos().then(() => { try { putState(); } catch {} }); } };
+const save = () => { if (VIEWING) return; try { putState(); } catch { compactPhotos().then(() => { try { putState(); } catch {} }); } };
 // Storage full: keep smaller saved copies. The full-size ones stay in memory for this visit.
 const compactPhotos = async () => { for (const id of Object.keys(photos)) {
   try { const small = await toJpeg(photos[id], 640, 0.5); localStorage.removeItem(PKEY + id); localStorage.setItem(PKEY + id, small); } catch {} } };
@@ -239,7 +249,7 @@ const storePhoto = async id => { try { localStorage.setItem(PKEY + id, photos[id
   catch { try { localStorage.removeItem(PKEY + id); } catch {} await compactPhotos(); } };
 
 const urlAgent = (new URLSearchParams(location.search).get("agent") || "").trim().slice(0, 80);
-if (urlAgent) S.agent = urlAgent;
+if (urlAgent && !VIEWING) S.agent = urlAgent;
 
 /* ---------- photos ---------- */
 const toJpeg = (src, maxW, q) => new Promise((ok, no) => { const im = new Image(); im.onerror = no;
@@ -255,7 +265,9 @@ const addPhoto = async (id, file) => {
   const wrap = document.querySelector(`[data-photo="${id}"]`);
   if (wrap) wrap.innerHTML = photoHTML(id);
   if (!ok && $("photoMsg")) { $("photoMsg").className = "err"; $("photoMsg").textContent = "That photo didn't work. Please try again."; }
-  if (ok) await storePhoto(id);
+  if (!ok) return;
+  S.submitted = false; if (S.report) delete S.report.sent[id];
+  save(); await storePhoto(id);
 };
 const photoHTML = id => { const letter = id === "letter", has = photos[id], p = P.find(x => x.id === id);
   const view = has ? `<div class="shot"><img src="${esc(has)}" alt="Your photo: ${letter ? "insurer's letter" : esc(p.title)}"></div>`
@@ -301,10 +313,11 @@ const runZone = async () => {
 };
 
 /* ---------- report rules ---------- */
+const priceOf = id => { const f = RELOOK.findings[id], p = S.prices && S.prices[id]; return p ? { ...f, low: p[0], high: p[1] } : f; };
 const buildReport = () => {
   const found = {}, unchecked = [];
   P.forEach(p => { const a = S.answers[p.id] || {};
-    p.questions.forEach(q => { if (a[q.id] === q.flagIf) (found[q.finding] ||= { ...RELOOK.findings[q.finding], seen: [], photo: photos[p.id], photoId: p.id }).seen.push(q.seen); });
+    p.questions.forEach(q => { if (a[q.id] === q.flagIf) (found[q.finding] ||= { ...priceOf(q.finding), id: q.finding, seen: [], photo: photos[p.id], photoId: p.id }).seen.push(q.seen); });
     if (p.questions.some(q => !a[q.id])) unchecked.push(p.title); });
   const order = ["High", "Medium", "Low"];
   const list = Object.values(found).sort((a, b) => order.indexOf(a.priority) - order.indexOf(b.priority));
@@ -326,7 +339,8 @@ const reportHTML = r => `<div class="rep">
   ${r.unchecked.length ? `<section class="box note"><h3>Not checked</h3><ul>${r.unchecked.map(t => `<li>${esc(t)}</li>`).join("")}</ul></section>` : ""}
   ${r.others.length ? `<h2>Other photos</h2><div class="pics">${r.others.map(p => `<figure><img src="${esc(photos[p.id])}" alt="${esc(p.title)}"><figcaption>${esc(p.title)}</figcaption></figure>`).join("")}</div>` : ""}
 </div>`;
-const today = () => new Date().toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" });
+const longDate = d => new Date(d).toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" });
+const today = () => longDate(S.created || Date.now());
 // Filled in ahead of time so the photos are ready when the print window opens.
 const fillPrint = () => { const h = S.home; $("print").innerHTML = `<div class="ph"><div><strong>Relook</strong><p>Home wildfire self-check</p></div><p style="text-align:right">${today()}<br>801-362-4928</p></div>
   <p style="margin-bottom:16px"><b>${esc(fullAddress())}</b><br>Insurer: ${esc(h.insurer)} · ${esc(h.happened)}</p>${reportHTML(buildReport())}
@@ -335,6 +349,46 @@ const fillPrint = () => { const h = S.home; $("print").innerHTML = `<div class="
 const TITLE = document.title;
 addEventListener("beforeprint", () => { document.title = "Relook report - " + (S.home.street || "my home"); });
 addEventListener("afterprint", () => { document.title = TITLE; });
+
+/* ---------- sending photos and the shared report ---------- */
+const api = async (path, opt = {}, ms = 15000) => { const ac = new AbortController(), t = setTimeout(() => ac.abort(), ms);
+  try { const r = await fetch("/api/reports" + path, { ...opt, signal: ac.signal }), j = await r.json().catch(() => ({})); if (!r.ok) throw Object.assign(Error(j.error || r.status), { status: r.status }); return j; } finally { clearTimeout(t); } };
+const reportLink = () => location.origin + "/assess/#r=" + S.report.id;
+const hasPhotos = () => Object.keys(photos).length > 0;
+const onlyLetter = () => Object.keys(photos).join() === "letter";
+const shareIds = () => photoIds.filter(id => photos[id] && (id !== "letter" || S.shareLetter || onlyLetter()));
+// Creates the report, or updates the one this phone already made, so its link never changes.
+const createReport = async () => {
+  const z = zoneNow(), body = { home: S.home, zone: z && z.status, answers: S.answers, photos: shareIds(), prices: Object.fromEntries(buildReport().list.map(f => [f.id, [f.low, f.high]])) };
+  if (S.report) { body.id = S.report.id; body.key = S.report.key; }
+  const j = await api("", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  const same = S.report && S.report.id === j.id;
+  S.report = { ...j, ids: body.photos, sent: same ? Object.fromEntries(body.photos.filter(id => S.report.sent[id]).map(id => [id, 1])) : {} }; save();
+};
+const deleteReport = async () => { try { await api("/" + S.report.id, { method: "DELETE", headers: { "X-Report-Key": S.report.key } }); } catch (e) { if (e.status !== 404) throw e; } S.report = null; save(); };
+const waiting = () => S.report ? S.report.ids.filter(id => photos[id] && !S.report.sent[id]) : [];
+let sending = false, stopped = false;
+const shareHTML = () => { const R = S.report, total = R.ids.length, left = waiting().length, n = R.ids.filter(id => R.sent[id]).length;
+  return `<h2>Your private report link</h2>
+    <p role="status">${left && sending ? `Sending your photos: ${n} of ${total}. Please keep this page open.` : left ? `<span class="err">${n} of ${total} photos sent.</span>` : `${n === 1 ? "Your photo was" : `All ${n} photos were`} sent.`}</p>
+    ${left && !sending ? `<button type="button" class="btn full" data-do="resend">Send the rest</button>` : ""}
+    <a class="lnk" href="${esc(reportLink())}" target="_blank" rel="noopener">${esc(reportLink())}</a>
+    <button type="button" class="btn full" data-do="share">Share link</button><p id="shareMsg" role="status" class="small"></p>
+    <p class="mut small">Anyone with this link can see your address, report and photos. It stops working on ${longDate(R.expires)}.</p>
+    <button type="button" class="link" data-do="unshare">Delete my report and photos from Relook</button>`; };
+const drawShare = () => { const el = $("shareBox"); if (el && S.report) el.innerHTML = shareHTML(); };
+const sendPhotos = async () => {
+  if (sending || !waiting().length) return;
+  sending = true; stopped = false; drawShare();
+  for (const id of waiting()) {
+    if (!S.report || stopped) break;
+    const R = S.report, src = photos[id];
+    try { await api(`/${R.id}/photos/${id}`, { method: "PUT", headers: { "Content-Type": "image/jpeg", "X-Report-Key": R.key }, body: await (await fetch(src)).blob() }, 60000);
+      if (S.report === R && photos[id] === src) { R.sent[id] = 1; save(); } } catch {}
+    drawShare();
+  }
+  sending = false; drawShare();
+};
 
 /* ---------- screen content ---------- */
 const field = (group, name, label, attrs = "") => `<label class="f">${label}<input data-g="${group}" name="${name}" value="${esc(S[group][name])}" ${attrs}></label>`;
@@ -363,12 +417,34 @@ const VIEW = {
     field("contact", "email", "Email", 'type="email" autocomplete="email" inputmode="email" autocapitalize="none"') +
     select("contact", "best_time", "Best time to reach you", ["Any time", "Morning", "Afternoon", "Evening"]) +
     `<label class="f">Notes (optional)<textarea data-g="contact" name="notes" rows="3">${esc(S.contact.notes)}</textarea></label><p hidden><label>Leave empty <input name="bot-field" id="hp" tabindex="-1" autocomplete="off"></label></p>` +
-    `<p class="box small"><span>We'll get your contact details, address and report summary. Your photos aren't sent. <strong>Bring these photos up on our call.</strong></span></p>` + ERR,
+    (hasPhotos() ? `<label class="ck"><input type="checkbox" data-c="share"${S.share ? " checked" : ""}><span><b>Send my photos to Relook</b><span class="mut small">We'll make a private report link for you, your agent and us. Anyone with the link can see your address, report and photos. We delete it after ${RELOOK.keepDays} days.</span></span></label>` : "") +
+    (photos.letter && !onlyLetter() ? `<label class="ck" id="letterRow"${S.share ? "" : " hidden"}><input type="checkbox" data-c="shareLetter"${S.shareLetter ? " checked" : ""}><span><b>Include my insurer's letter</b><span class="mut small">It may show your policy number.</span></span></label>` : "") +
+    `<p class="box small"><span>We'll get your contact details, address and report summary.<span id="noShare"${S.share && hasPhotos() ? " hidden" : ""}> Your photos stay on your phone. <strong>Bring these photos up on our call.</strong></span></span></p>` + ERR,
   done: () => H1(`Thanks, ${esc((S.contact.name || "").trim())}. Donavan will reach out within 24 hours.`) +
     `<p>Need us sooner? Call or text <a href="tel:+18013624928">801-362-4928</a> or email <a href="mailto:donavan@relookrisk.com">donavan@relookrisk.com</a>.</p>
     <button type="button" class="btn pri full" data-do="print">Download your report</button><p class="err" id="printMsg" role="alert"></p>
-    <p class="mut">Keep your photos handy and bring them up on our call.</p>
-    <button type="button" class="link" data-do="reset">Start over and delete my answers and photos</button>`
+    ${S.report ? `<section class="box" id="shareBox">${shareHTML()}</section>` : `<p class="mut">${S.shareFailed ? "We couldn't create your report link, so your photos weren't sent. " : ""}Keep your photos handy and bring them up on our call.</p>`}
+    <button type="button" class="link" data-do="reset">Start over and clear this phone</button>`,
+  shared: () => H1("Home wildfire self-check") + `<p class="mut">${esc(fullAddress())}<br>${today()}<br>Insurer: ${esc(S.home.insurer)} · ${esc(S.home.happened)}</p>` +
+    (S.missing > 0 ? `<p class="box small">${S.missing} ${S.missing === 1 ? "photo hasn't" : "photos haven't"} arrived yet. Check back soon.</p>` : "") + reportHTML(buildReport()) +
+    (photos.letter ? `<h2>Letter from the insurer</h2><img src="${esc(photos.letter)}" alt="Insurer's letter" style="width:100%;border-radius:12px">` : "") +
+    `<button type="button" class="btn pri full" data-do="print">Download report</button><p class="err" id="printMsg" role="alert"></p>
+    <p>Questions? Call or text <a href="tel:+18013624928">801-362-4928</a> or email <a href="mailto:donavan@relookrisk.com">donavan@relookrisk.com</a>.</p>`
+};
+const showShared = async () => {
+  $("bar").hidden = $("nav").hidden = $("stepTxt").hidden = true; $("foot").textContent = "This is a private link. Please only share it with people you trust.";
+  $("main").innerHTML = `<div class="load"><span class="spin"></span><span>Opening the report…</span></div>`;
+  try {
+    const d = await api("/" + VIEWING);
+    S = { ...fresh(), home: d.home, answers: d.answers, prices: d.prices, created: d.created, missing: d.expected - d.photos.length };
+    if (d.zone) S.zone = { status: d.zone, address: fullAddress() };
+    d.photos.forEach(id => { photos[id] = `/api/reports/${VIEWING}/photos/${id}`; });
+    $("main").innerHTML = VIEW.shared(); fillPrint();
+    $("foot").textContent = `This is a private link. It stops working on ${longDate(d.expires)}.`;
+  } catch (e) {
+    $("main").innerHTML = e.status === 404 ? H1("This report isn't available") + `<p>The link may have expired, or the homeowner deleted the report.</p><p><a href="/assess/">Check your own home</a></p>`
+      : H1("We couldn't open the report") + `<p>Please check your connection and try again.</p><button type="button" class="btn" data-do="reload">Try again</button>`;
+  }
 };
 const NEXT = { welcome: "Start", report: "Book a free assessment", book: "Send request" };
 
@@ -383,6 +459,7 @@ const show = (i, focus = true) => {
   $("nav").innerHTML = (i ? `<button type="button" class="btn" data-do="back">Back</button>` : "") + (s.n === "photo" ? `<button type="button" class="btn" data-do="skip">Skip</button>` : "") + `<button type="submit" class="btn pri" id="next">${NEXT[s.n] || "Next"}</button>`;
   if (s.n === "zone" && (!zoneNow() || S.zone.status === "error")) { $("zone").innerHTML = zoneBody(null); runZone(); }
   if (s.n === "report" || s.n === "done") fillPrint();
+  if (s.n === "done") sendPhotos(); // also picks up where it left off after a refresh
   scrollTo(0, 0); if (focus) document.querySelector("h1").focus({ preventScroll: true });
 };
 
@@ -390,7 +467,7 @@ const show = (i, focus = true) => {
 const depth = () => (history.state && history.state.depth) || 0;
 const go = i => { history.pushState({ i, depth: depth() + 1 }, ""); show(i); };
 const back = () => { if (depth()) history.back(); else { history.replaceState({ i: S.i - 1, depth: 0 }, ""); show(S.i - 1); } };
-addEventListener("popstate", e => { if (e.state && SCREENS[e.state.i]) show(S.submitted && SCREENS[e.state.i].n === "book" ? at("done") : e.state.i); });
+addEventListener("popstate", e => { if (!VIEWING && e.state && SCREENS[e.state.i]) show(S.submitted && SCREENS[e.state.i].n === "book" ? at("done") : e.state.i); });
 
 const fail = (msg, name) => { $("err").textContent = msg; $("err").hidden = false; document.querySelectorAll("[aria-invalid]").forEach(e => e.removeAttribute("aria-invalid"));
   const el = name && document.querySelector(`#main [name="${name}"]`); if (el) { el.setAttribute("aria-invalid", "true"); el.focus(); } $("err").scrollIntoView({ block: "center" }); return false; };
@@ -413,12 +490,17 @@ const CHECK = {
 };
 
 const submit = async () => {
-  const r = buildReport(), c = S.contact, b = $("next"), z = zoneNow();
-  const data = { "form-name": "assessment", "bot-field": $("hp").value, name: c.name.trim(), phone: c.phone || "", email: (c.email || "").trim(), best_time: c.best_time || "", notes: c.notes || "",
+  const r = buildReport(), c = S.contact, b = $("next"), z = zoneNow(), hp = $("hp").value;
+  b.disabled = true; b.textContent = "Sending…"; $("err").hidden = true;
+  // The request goes out with the link first. Photos follow from the next screen, so a slow upload can't lose it.
+  S.shareFailed = false;
+  const stuck = msg => { b.disabled = false; b.textContent = NEXT.book; return fail(msg + ". Please check your connection and try again."); };
+  if (S.share && hasPhotos()) { try { await createReport(); } catch { if (S.report) return stuck("We couldn't update your report"); S.shareFailed = true; } }
+  else if (S.report) { stopped = true; try { await deleteReport(); } catch { return stuck("We couldn't remove the photos you sent earlier"); } }
+  const data = { "form-name": "assessment", "bot-field": hp, name: c.name.trim(), phone: c.phone || "", email: (c.email || "").trim(), best_time: c.best_time || "", notes: c.notes || "",
     address: fullAddress(), insurer: S.home.insurer, what_happened: S.home.happened, zone_result: z ? ZONE[z.status] : "Not checked",
     findings_summary: [...r.list.map(f => `${f.priority}: ${f.title} (${range(f.low, f.high)}). Reported: ${f.seen.join("; ")}.`), ...(r.list.length ? [] : ["No findings."]), ...(r.unchecked.length ? ["Not checked: " + r.unchecked.join(", ") + "."] : [])].join("\n"),
-    estimate_range: r.total, referred_by: S.agent };
-  b.disabled = true; b.textContent = "Sending…"; $("err").hidden = true;
+    estimate_range: r.total, referred_by: S.agent, report_link: S.report ? reportLink() : S.shareFailed ? "Homeowner chose to share photos, but the link couldn't be created" : "Homeowner kept photos on their phone" };
   let ok = false;
   try { ok = (await fetch("/", { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: new URLSearchParams(data).toString() })).ok; } catch {}
   if (ok) { S.submitted = true; const i = at("done"); if (SCREENS[S.i].n === "book") { history.replaceState({ i, depth: depth() }, ""); show(i); } else save(); return; }
@@ -432,6 +514,7 @@ $("app").addEventListener("submit", e => { e.preventDefault(); const s = SCREENS
   if (s.n === "book") return submit();
   go(s.n === "report" && S.submitted ? at("done") : S.i + 1); });
 $("app").addEventListener("input", e => { const t = e.target;
+  if (t.dataset.c) { S[t.dataset.c] = t.checked; if ($("letterRow")) $("letterRow").hidden = !S.share; $("noShare").hidden = S.share; save(); return; }
   if (t.dataset.g) S[t.dataset.g][t.name] = t.value; else if (t.dataset.q) (S.answers[t.dataset.q] ||= {})[t.name] = t.value; else return;
   if (t.dataset.g !== "contact") S.submitted = false; // changed answers can be sent again
   t.removeAttribute("aria-invalid"); if ($("err")) $("err").hidden = true; save(); });
@@ -440,14 +523,22 @@ $("app").addEventListener("click", e => { const b = e.target.closest("[data-do]"
   ({ back, skip: () => go(S.i + 1), "fix-address": () => go(at("home")),
     recheck: () => { $("zone").innerHTML = zoneBody(null); runZone(); },
     print: () => { if (window.print) window.print(); else $("printMsg").textContent = "This browser can't save the report. Open this page in Safari or Chrome."; },
-    reset: () => { if (!confirm("Delete your answers and photos from this phone?")) return;
+    reload: () => location.reload(), resend: sendPhotos,
+    share: async () => { const url = reportLink(), say = t => { if ($("shareMsg")) $("shareMsg").textContent = t; };
+      if (navigator.share) { try { await navigator.share({ title: "My home wildfire report", url }); return; } catch (e) { if (e.name === "AbortError") return; } }
+      try { await navigator.clipboard.writeText(url); say("Link copied."); } catch { say("Press and hold the link above to copy it."); } },
+    unshare: async () => { if (!confirm("Delete your report and photos from Relook? The link will stop working for everyone.")) return;
+      stopped = true; try { await deleteReport(); S.share = false; save(); $("shareBox").innerHTML = "<p role=\"status\">Your report and photos were deleted from Relook. They're still on this phone.</p>"; }
+      catch { $("shareMsg").textContent = "That didn't work. Please check your connection and try again."; } },
+    reset: () => { if (!confirm("Clear your answers and photos from this phone?" + (S.report ? " Your shared report stays online until " + longDate(S.report.expires) + ". To remove it sooner, cancel and delete it first." : ""))) return;
+      stopped = true;
       const agent = S.agent; S = fresh(); S.agent = agent; photos = {}; $("print").innerHTML = "";
       try { photoIds.forEach(id => localStorage.removeItem(PKEY + id)); } catch {}
       go(0); }
   })[b.dataset.do](); });
 
-history.replaceState({ i: S.i, depth: depth() }, "");
-show(S.i, false);
+if (VIEWING) showShared();
+else { history.replaceState({ i: S.i, depth: depth() }, ""); show(S.i, false); }
 }
 </script>
 </body>
