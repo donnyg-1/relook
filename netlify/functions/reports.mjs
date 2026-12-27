@@ -12,7 +12,7 @@
 import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 import { deleteReport, expiryOf, isExpired, newExpiry, reportStore } from "../lib/reports.mjs";
 
-const MAX_REPORT = 20_000, MAX_PHOTO = 2_000_000, MAX_PHOTOS = 12;
+const MAX_REPORT = 20_000, MAX_PHOTO = 2_000_000, MAX_PHOTOS = 24;
 const ID = /^[0-9a-z]{3}-[\w-]{22}$/;
 const NAME = /^[A-Za-z0-9_-]{1,30}$/;
 
@@ -28,6 +28,8 @@ const clean = b => ({
   zone: ["in", "out", "error", "notfound"].includes(b.zone) ? b.zone : null,
   answers: Object.fromEntries(entries(b.answers).map(([p, a]) => [p, Object.fromEntries(entries(a).filter(([, v]) => v === "yes" || v === "no"))])),
   extras: Array.isArray(b.extras) ? b.extras.filter(x => typeof x === "string" && NAME.test(x)).slice(0, 20) : null,
+  none: Array.isArray(b.none) ? b.none.filter(x => typeof x === "string" && NAME.test(x)).slice(0, 20) : [],
+  info: Object.fromEntries(entries(b.info).filter(([, v]) => Number.isFinite(v?.at) && Math.abs(v.at) < 8e15 && ["ok", "far", "none", "unchecked"].includes(v.loc)).map(([k, v]) => [k, { at: v.at, loc: v.loc }])),
   prices: Object.fromEntries(entries(b.prices).filter(([, v]) => Array.isArray(v) && v.length === 2 && v.every(n => Number.isInteger(n) && n >= 0 && n < 1e6))),
   photos: [...new Set(Array.isArray(b.photos) ? b.photos : [])].filter(p => typeof p === "string" && NAME.test(p)).slice(0, MAX_PHOTOS)
 });

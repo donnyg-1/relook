@@ -3,7 +3,8 @@
 Static site for Relook: home fixes and insurance for Utah homeowners.
 
 - `index.html`: the whole page (styles and scripts included)
-- `assess/index.html`: homeowner self-assessment at /assess. Prices, findings and photo prompts are in the `RELOOK` object at the top of the file
+- `assess/index.html`: homeowner self-assessment at /assess. Prices, findings, timelines and photo steps are in the `RELOOK` object at the top of the file. It prints two PDFs: the homeowner's report and the agent's proof pack
+- `assess/agents/index.html`: page at /assess/agents where agents make their client link (not linked from the site)
 - `relook-logo.png`: logo
 - `img/`: photos (hero, before/after pairs, Home Care, closing)
 
