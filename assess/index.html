@@ -5,6 +5,14 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <script>
 /* =====================================================================
+   GOOGLE ADDRESS SUGGESTIONS: paste your Google Maps key between the quotes.
+   Left empty, the page uses free suggestions from ArcGIS instead.
+   Anyone can see this key, so in Google Cloud limit it to your website's
+   address and to "Maps JavaScript API" and "Places API (New)".
+   ===================================================================== */
+const GOOGLE_MAPS_API_KEY = "";
+
+/* =====================================================================
    EDIT HERE: prices, findings, photo prompts and the insurer list.
    Everything the homeowner sees in steps 2, 4, 5 and 6 comes from this object.
    ===================================================================== */
@@ -142,6 +150,12 @@ main{flex:1;padding:18px 20px 24px;display:grid;gap:18px;align-content:start}
 .f input,.f select,.f textarea{appearance:none;width:100%;min-height:52px;padding:12px 14px;border:1.5px solid var(--edge);border-radius:12px;background:#fff;color:var(--ink);font:17px Inter,system-ui,sans-serif}
 .f select{background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='9' fill='none' stroke='%233A4250' stroke-width='2'%3E%3Cpath d='M1 1l6 6 6-6'/%3E%3C/svg%3E") no-repeat right 16px center;padding-right:42px}
 .f [aria-invalid=true]{border-color:var(--red)}
+.f gmp-place-autocomplete{display:block;width:100%;border:1.5px solid var(--edge);border-radius:12px;background:#fff;color:var(--ink);color-scheme:light;font:17px Inter,system-ui,sans-serif}
+gmp-place-autocomplete::part(prediction-item){min-height:60px;padding:12px 16px;line-height:1.35}
+gmp-place-autocomplete::part(prediction-item-main-text){font-size:17px}gmp-place-autocomplete::part(prediction-item-secondary-text){font-size:15px}
+.sug{list-style:none;margin:0;padding:0;border:1.5px solid var(--edge);border-radius:12px;background:#fff;overflow-y:auto;overscroll-behavior:contain}
+.sug li{min-height:60px;padding:10px 14px;display:grid;align-content:center;cursor:pointer;font-weight:600;font-size:17px;line-height:1.3}.sug li+li{border-top:1px solid var(--line)}
+.sug li span{font-weight:400;font-size:15px;color:var(--mut)}.sug li[aria-selected=true],.sug li:active{background:var(--soft)}
 .two{display:grid;grid-template-columns:3fr 2fr;gap:12px}
 fieldset{border:0;padding:0;margin:0}legend{padding:0;margin-bottom:10px;font-weight:600;font-size:18px;line-height:1.35}
 .opts{display:grid;gap:10px}.yn{grid-template-columns:1fr 1fr}
@@ -290,7 +304,7 @@ const at = n => SCREENS.findIndex(s => s.n === n);
 
 /* ---------- saved progress ---------- */
 const KEY = "relook-assess", PKEY = "relook-assess-photo-";
-const fresh = () => ({ i: 0, home: {}, zone: null, answers: {}, extras: null, installs: [], meta: {}, none: {}, loc: "", contact: {}, agent: "", agency: "", submitted: false, share: false, shareLetter: false, report: null });
+const fresh = () => ({ place: null, i: 0, home: {}, zone: null, answers: {}, extras: null, installs: [], meta: {}, none: {}, loc: "", contact: {}, agent: "", agency: "", submitted: false, share: false, shareLetter: false, report: null });
 let S = fresh(), photos = {};
 // Opened from a shared report link (/assess/#r=...): show that report and leave this phone's own answers alone.
 const VIEWING = (/^#r=([\w-]+)$/.exec(location.hash) || [])[1];
@@ -422,14 +436,19 @@ const drawLoc = () => { if ($("locBox")) $("locBox").innerHTML = locHTML(); };
 const fullAddress = () => { const h = S.home; return `${h.street}, ${h.city}, UT ${h.zip}`; };
 const getJSON = async url => { const ac = new AbortController(), t = setTimeout(() => ac.abort(), 12000);
   try { const r = await fetch(url, { signal: ac.signal }); if (!r.ok) throw Error(r.status); const j = await r.json(); if (j.error) throw Error(j.error.message); return j; } finally { clearTimeout(t); } };
-const lookUpZone = async address => {
-  const g = await getJSON("https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates?SingleLine=" + encodeURIComponent(address) + "&f=json&maxLocations=1&outFields=Addr_type,RegionAbbr");
+const GEOCODER = "https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/";
+const geocode = async (address, magicKey) => {
+  const g = await getJSON(GEOCODER + "findAddressCandidates?SingleLine=" + encodeURIComponent(address) + (magicKey ? "&magicKey=" + encodeURIComponent(magicKey) : "") + "&f=json&maxLocations=1&outFields=Addr_type,RegionAbbr");
   const c = g.candidates && g.candidates[0];
   // The geocoder always tries to return something, even another state. Only trust an actual Utah house address.
-  if (!c || c.attributes.RegionAbbr !== "UT" || c.score < 85 || !["PointAddress", "Subaddress", "StreetAddress", "Parcel"].includes(c.attributes.Addr_type)) return { status: "notfound" };
-  const at = [c.location.x, c.location.y];
-  const q = await getJSON("https://services.arcgis.com/ZzrwjTRez6FJiOq4/arcgis/rest/services/Utah_High_Risk_WUI_Properties/FeatureServer/1/query?geometry=" + c.location.x + "," + c.location.y + "&geometryType=esriGeometryPoint&inSR=4326&spatialRel=esriSpatialRelIntersects&returnCountOnly=true&f=json").catch(() => ({}));
-  return { status: typeof q.count !== "number" ? "error" : q.count > 0 ? "in" : "out", matched: c.address, at };
+  return c && c.attributes.RegionAbbr === "UT" && c.score >= 85 && ["PointAddress", "Subaddress", "StreetAddress", "Parcel"].includes(c.attributes.Addr_type) ? { at: [c.location.x, c.location.y], matched: c.address } : null;
+};
+// place: coordinates saved from a picked suggestion. Without them, the typed address is looked up first.
+const lookUpZone = async (address, place) => {
+  const c = place ? { at: [place.lng, place.lat] } : await geocode(address);
+  if (!c) return { status: "notfound" };
+  const q = await getJSON("https://services.arcgis.com/ZzrwjTRez6FJiOq4/arcgis/rest/services/Utah_High_Risk_WUI_Properties/FeatureServer/1/query?geometry=" + c.at.join(",") + "&geometryType=esriGeometryPoint&inSR=4326&spatialRel=esriSpatialRelIntersects&returnCountOnly=true&f=json").catch(() => ({}));
+  return { ...c, status: typeof q.count !== "number" ? "error" : q.count > 0 ? "in" : "out" };
 };
 const ZONE = {
   in: "Your home is inside Utah's high-risk wildfire zone",
@@ -448,11 +467,95 @@ const zoneBody = z => !z ? `<div class="load"><span class="spin"></span><span>Ch
   })[z.status] + `<p class="mut small">Address checked: ${esc(z.matched || z.address)}</p>`;
 const runZone = async () => {
   const address = fullAddress(); let z;
-  try { z = await lookUpZone(address); } catch { z = { status: "error" }; }
+  try { z = await lookUpZone(address, placeNow()); } catch { z = { status: "error" }; }
   if (address !== fullAddress()) return;
   S.zone = { ...z, address }; save();
   if (SCREENS[S.i].n === "zone") $("zone").innerHTML = zoneBody(S.zone);
 };
+
+/* ---------- address suggestions ---------- */
+const UTAH = { west: -114.06, south: 36.99, east: -109.04, north: 42.01 };
+const tidy = t => (t || "").trim().toLowerCase().replace(/\s+/g, " ");
+// The picked place, unless the street or ZIP was changed afterwards
+const placeNow = () => { const p = S.place, h = S.home; return p && tidy(p.street) === tidy(h.street) && (!p.zip || p.zip === tidy(h.zip)) ? p : null; };
+// "9985 Summit View Dr, Park City, UT, 84060, USA". Google leaves out the ZIP here.
+const readAddress = text => { const a = text.split(",").map(t => t.trim()); if (/^(USA|United States)$/i.test(a.at(-1))) a.pop();
+  let zip = /^\d{5}/.test(a.at(-1)) ? a.pop().slice(0, 5) : "", state = a.pop() || ""; const m = state.match(/^(.+?)\s+(\d{5})(-\d+)?$/); if (m) { state = m[1]; zip = m[2]; }
+  const city = a.length > 1 ? a.pop() : ""; return { street: a.join(", "), city, state, zip }; };
+const note = t => { if ($("addrMsg")) $("addrMsg").textContent = t; };
+const fillAddress = a => {
+  for (const k of ["street", "city", "zip"]) { S.home[k] = a[k]; const el = document.querySelector(`#main [name="${k}"]`); if (el) { el.value = a[k]; el.removeAttribute("aria-invalid"); } }
+  S.place = S.zone = null; S.submitted = false; $("err") && ($("err").hidden = true); save();
+};
+let pickNo = 0;
+/* Fills the fields from the suggestion's text right away, then adds the coordinates (and anything missing) from details(). */
+const pick = async (text, details) => {
+  const a = readAddress(text), n = ++pickNo, bad = st => st && !/^(UT|Utah)$/i.test(st);
+  const notUtah = () => { fillAddress({ street: "", city: "", zip: "" }); note("This check covers Utah homes only. Please choose a Utah address."); };
+  if (bad(a.state)) return notUtah();
+  fillAddress(a); note("");
+  let d = null; try { d = await details(); } catch {}
+  // Stop if they picked again, edited the address or moved on in the meantime
+  if (n !== pickNo || SCREENS[S.i].n !== "home" || tidy(S.home.street) !== tidy(a.street)) return;
+  if (d && bad(d.state)) return notUtah();
+  const full = { street: d && d.street || a.street, city: S.home.city || d && d.city || "", zip: S.home.zip || d && d.zip || "" };
+  if (d) fillAddress(full);
+  if (d && d.at) { S.place = { lat: d.at[1], lng: d.at[0], street: full.street, zip: full.zip }; save(); }
+  note(!full.city || !full.zip ? "Please fill in the rest of your address." : "City and ZIP filled in.");
+};
+
+/* Free ArcGIS suggestions: used without a Google key, and whenever Google isn't available */
+const suggest = async text => (await getJSON(GEOCODER + "suggest?text=" + encodeURIComponent(text) + "&countryCode=USA&f=json&maxSuggestions=5&category=" + encodeURIComponent("Point Address,Street Address,Subaddress") + "&searchExtent=" + [UTAH.west, UTAH.south, UTAH.east, UTAH.north])).suggestions || [];
+let hits = [], active = -1, askNo = 0, askTimer;
+const closeList = () => { askNo++; clearTimeout(askTimer); hits = []; active = -1; const u = $("sug"), el = $("street"); if (u) { u.hidden = true; u.innerHTML = ""; } if (el) { el.setAttribute("aria-expanded", "false"); el.removeAttribute("aria-activedescendant"); } };
+// Keeps the list inside the part of the screen the keyboard leaves free
+const fitList = () => { const u = $("sug"), v = window.visualViewport; if (u && !u.hidden && v) u.style.maxHeight = Math.max(130, v.offsetTop + v.height - u.getBoundingClientRect().top - 10) + "px"; };
+if (window.visualViewport) visualViewport.addEventListener("resize", fitList);
+const askList = el => { clearTimeout(askTimer); const text = el.value.trim(), n = ++askNo; if (text.length < 4) return closeList();
+  askTimer = setTimeout(async () => { let l = []; try { l = await suggest(text); } catch {}
+    if (n !== askNo || !el.isConnected) return; if (!l.length) return closeList();
+    const u = $("sug"), first = u.hidden; hits = l; active = -1; el.removeAttribute("aria-activedescendant");
+    u.innerHTML = l.map((h, i) => { const [a, ...b] = h.text.replace(/, USA$/, "").split(", "); return `<li role="option" id="sug${i}" data-i="${i}" aria-selected="false">${esc(a)}<span>${esc(b.join(", "))}</span></li>`; }).join("");
+    u.hidden = false; el.setAttribute("aria-expanded", "true");
+    if (first) scrollTo(0, scrollY + $("streetF").getBoundingClientRect().top - 12); // room for the list above the keyboard
+    fitList(); }, 250); };
+const pickHit = i => { const h = hits[i]; closeList(); if (!h) return; pick(h.text, () => geocode(h.text, h.magicKey)); $("street").blur(); };
+const plainStreet = () => `<input data-g="home" name="street" id="street" value="${esc(S.home.street)}" autocomplete="off" autocapitalize="words" autocorrect="off" spellcheck="false" enterkeyhint="next" role="combobox" aria-labelledby="streetL" aria-autocomplete="list" aria-expanded="false" aria-controls="sug"><ul class="sug" id="sug" role="listbox" aria-labelledby="streetL" hidden></ul>`;
+$("app").addEventListener("input", e => { if (e.target.id === "street") { note(""); askList(e.target); } });
+$("app").addEventListener("focusout", e => { if (e.target.id === "street") closeList(); });
+$("app").addEventListener("mousedown", e => { if (e.target.closest("#sug")) e.preventDefault(); }); // a tap on the list shouldn't close it first
+$("app").addEventListener("click", e => { const li = e.target.closest("#sug li"); if (li) pickHit(+li.dataset.i); });
+$("app").addEventListener("keydown", e => { if (e.target.id !== "street" || !hits.length) return;
+  if (e.key === "Escape") return closeList();
+  if (e.key === "Enter" && active >= 0) { e.preventDefault(); return pickHit(active); }
+  const step = { ArrowDown: 1, ArrowUp: -1 }[e.key]; if (!step) return; e.preventDefault();
+  active = active < 0 && step < 0 ? hits.length - 1 : (active + step + hits.length) % hits.length;
+  [...$("sug").children].forEach((li, i) => { li.setAttribute("aria-selected", i === active); if (i === active) li.scrollIntoView({ block: "nearest" }); });
+  e.target.setAttribute("aria-activedescendant", "sug" + active); });
+
+/* Google suggestions. The plain field stays until Google is ready and comes back if Google stops working. */
+let Google = null, googleAsked = false, googleOff = !GOOGLE_MAPS_API_KEY;
+const loadGoogle = () => { if (googleAsked || googleOff) return; googleAsked = true;
+  window.gm_authFailure = dropGoogle;
+  window.relookGoogleReady = async () => { try { Google = (await google.maps.importLibrary("places")).PlaceAutocompleteElement; if (!Google) throw 0; mountStreet(); } catch { dropGoogle(); } };
+  const el = document.createElement("script"); el.async = true; el.onerror = dropGoogle;
+  el.src = "https://maps.googleapis.com/maps/api/js?key=" + encodeURIComponent(GOOGLE_MAPS_API_KEY) + "&v=weekly&loading=async&libraries=places&callback=relookGoogleReady"; document.head.append(el); };
+const googleBox = () => document.querySelector("#streetBox gmp-place-autocomplete");
+const dropGoogle = () => { if (googleOff) return; googleOff = true; const g = googleBox(); if (!g) return;
+  S.home.street = g.value || ""; save(); g.remove(); $("streetBox").innerHTML = plainStreet(); const el = $("street"); el.focus(); el.setSelectionRange(el.value.length, el.value.length); askList(el); };
+const mountStreet = () => { const box = $("streetBox"); if (!box || !Google || googleOff || googleBox() || document.activeElement === $("street")) return;
+  try {
+    const g = new Google({ includedRegionCodes: ["us"], includedPrimaryTypes: ["street_address", "premise", "subpremise"], locationBias: UTAH, value: S.home.street || "" });
+    g.setAttribute("name", "street"); g.dataset.g = "home"; g.setAttribute("aria-labelledby", "streetL");
+    g.addEventListener("gmp-error", dropGoogle);
+    g.addEventListener("gmp-select", ({ placePrediction: x }) => pick(x.text.text, async () => {
+      const place = x.toPlace(); await place.fetchFields({ fields: ["addressComponents", "location"] });
+      const part = (...types) => { for (const t of types) { const c = (place.addressComponents || []).find(c => c.types.includes(t)); if (c) return c.shortText || c.longText; } return ""; };
+      const num = part("street_number"), unit = part("subpremise"), road = part("route");
+      return { street: num && road ? `${num} ${road}${unit ? " #" + unit.replace(/^#/, "") : ""}` : "", city: part("locality", "postal_town", "sublocality", "administrative_area_level_3", "neighborhood"), zip: part("postal_code"), state: part("administrative_area_level_1"), at: place.location && [place.location.lng(), place.location.lat()] };
+    }));
+    box.replaceChildren(g);
+  } catch { dropGoogle(); } };
 
 /* ---------- report rules ---------- */
 const priceOf = id => { const f = RELOOK.findings[id], p = S.prices && S.prices[id]; return p ? { ...f, low: p[0], high: p[1] } : f; };
@@ -574,7 +677,7 @@ const ERR = `<p class="err" id="err" role="alert" hidden></p>`;
 const VIEW = {
   welcome: () => H1("See what your insurer is looking for, in about 10 minutes.") + (S.agent ? `<p class="box"><span>Your agent, <strong>${esc(S.agent)}</strong>, sent you this free check.</span></p>` : "") +
     `<ul class="bul"><li><b>1</b>Take guided photos</li><li><b>2</b>Get a free report</li><li><b>3</b>Book a fix if you want one</li></ul>`,
-  home: () => H1("Your home") + field("home", "street", "Street address", 'autocomplete="address-line1" autocapitalize="words"') +
+  home: () => H1("Your home") + `<div class="f" id="streetF"><span id="streetL">Street address</span><div id="streetBox" style="display:grid;gap:6px">${plainStreet()}</div><p class="mut small" id="addrMsg" role="status" style="font-weight:400"></p></div>` +
     `<div class="two">${field("home", "city", "City", 'autocomplete="address-level2" autocapitalize="words"')}${field("home", "zip", "ZIP", 'autocomplete="postal-code" inputmode="numeric" maxlength="5"')}</div>` +
     `<p class="mut small" style="margin-top:-8px">We use your address to check the state's wildfire map.</p>` +
     select("home", "insurer", "Your home insurer", RELOOK.insurers) +
@@ -636,6 +739,7 @@ const show = (i, focus = true) => {
   $("nav").hidden = s.n === "done";
   $("nav").innerHTML = (i ? `<button type="button" class="btn" data-do="back">Back</button>` : "") + (s.n === "photo" || s.n === "extras" ? `<button type="button" class="btn" data-do="skip">${s.n === "photo" ? "Skip this area" : "Skip"}</button>` : "") + `<button type="submit" class="btn pri" id="next">${NEXT[s.n] || "Next"}</button>`;
   if (s.n === "photo") $("next").disabled = !areaDone(P[s.k]);
+  if (s.n === "welcome" || s.n === "home") { loadGoogle(); mountStreet(); }
   if (s.n === "zone" && (!zoneNow() || S.zone.status === "error")) { $("zone").innerHTML = zoneBody(null); runZone(); }
   if (s.n === "report" || s.n === "done") fillPrints();
   if (s.n === "done") sendPhotos(); // also picks up where it left off after a refresh
@@ -651,7 +755,7 @@ addEventListener("popstate", e => { if (!VIEWING && e.state && SCREENS[e.state.i
 const fail = (msg, name) => { $("err").textContent = msg; $("err").hidden = false; document.querySelectorAll("[aria-invalid]").forEach(e => e.removeAttribute("aria-invalid"));
   const el = name && document.querySelector(`#main [name="${name}"]`); if (el) { el.setAttribute("aria-invalid", "true"); el.focus(); } $("err").scrollIntoView({ block: "center" }); return false; };
 const CHECK = {
-  home: () => { const h = S.home, blank = k => !(h[k] || "").trim();
+  home: () => { if (googleBox()) S.home.street = googleBox().value || ""; const h = S.home, blank = k => !(h[k] || "").trim();
     if (blank("street")) return fail("Please add your street address.", "street");
     if (blank("city")) return fail("Please add your city.", "city");
     if (!/^\d{5}$/.test((h.zip || "").trim())) return fail("Please add your 5-digit ZIP.", "zip");
