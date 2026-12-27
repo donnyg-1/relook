@@ -69,13 +69,15 @@ const RELOOK = {
   // INSURANCE DISCOUNTS to ask about. Amounts differ by insurer, so don't promise one here.
   //   proof: what the homeowner can send their agent if they already have it
   //   why:   shown when they don't have it yet
+  //   install: true adds "Ask Relook to install this". Remove it for anything you don't offer.
+  //   low/high: optional dollar range for installing it, for example low: 500, high: 900
   discounts: [
     { id: "burglar", title: "Monitored security system", proof: "a certificate or recent bill from your alarm company", why: "A system watched by an alarm company can lower the risk of theft." },
     { id: "fire", title: "Monitored fire or smoke alarm", proof: "a certificate or recent bill from your alarm company", why: "The fire department can be called even when nobody is home." },
-    { id: "shutoff", title: "Automatic water shutoff valve", proof: "the installer's invoice and a photo of the valve", why: "It shuts off the water when it senses a leak, before the damage spreads." },
-    { id: "leak", title: "Water leak sensors", proof: "photos of the sensors and the receipt", why: "They warn you early about a leak by a water heater, washer or sink." },
+    { id: "shutoff", title: "Automatic water shutoff valve", proof: "the installer's invoice and a photo of the valve", why: "It shuts off the water when it senses a leak, before the damage spreads.", install: true },
+    { id: "leak", title: "Water leak sensors", proof: "photos of the sensors and the receipt", why: "They warn you early about a leak by a water heater, washer or sink.", install: true },
     { id: "sprinklers", title: "Indoor fire sprinklers", proof: "a photo of a sprinkler head, or inspection paperwork", why: "They can control a fire before the fire department arrives." },
-    { id: "roof", title: "Impact-resistant (Class 4) roof", proof: "the roofer's invoice showing the shingle class", why: "It holds up better to hail. Ask your agent about it before you replace a roof." },
+    { id: "roof", title: "Impact-resistant (Class 4) roof", proof: "the roofer's invoice showing the shingle class", why: "It holds up better to hail. Ask your agent about it before you replace a roof.", install: true },
     { id: "basics", title: "Deadbolts, smoke alarms and fire extinguishers", proof: "a photo of each", why: "These are low-cost basics that some insurers give credit for." }
   ],
 
@@ -211,7 +213,7 @@ svg.ic .r{stroke:var(--red)}svg.ic .rf{stroke:var(--red);fill:var(--soft)}svg.ic
   <input name="best_time"><textarea name="notes"></textarea>
   <input type="hidden" name="address"><input type="hidden" name="insurer"><input type="hidden" name="what_happened">
   <input type="hidden" name="zone_result"><textarea name="findings_summary"></textarea>
-  <textarea name="discounts"></textarea>
+  <textarea name="discounts"></textarea><input type="hidden" name="install_requests">
   <input type="hidden" name="estimate_range"><input type="hidden" name="referred_by">
   <input type="hidden" name="report_link">
 </form>
@@ -244,7 +246,7 @@ const at = n => SCREENS.findIndex(s => s.n === n);
 
 /* ---------- saved progress ---------- */
 const KEY = "relook-assess", PKEY = "relook-assess-photo-";
-const fresh = () => ({ i: 0, home: {}, zone: null, answers: {}, extras: null, contact: {}, agent: "", submitted: false, share: false, shareLetter: false, report: null });
+const fresh = () => ({ i: 0, home: {}, zone: null, answers: {}, extras: null, installs: [], contact: {}, agent: "", submitted: false, share: false, shareLetter: false, report: null });
 let S = fresh(), photos = {};
 // Opened from a shared report link (/assess/#r=...): show that report and leave this phone's own answers alone.
 const VIEWING = (/^#r=([\w-]+)$/.exec(location.hash) || [])[1];
@@ -343,7 +345,11 @@ const buildReport = () => {
     others: P.filter(p => photos[p.id] && !list.some(f => f.photoId === p.id)) };
 };
 const NOTE = "This is a preliminary self-check, not an official inspection. A Relook assessment confirms everything in person.";
-const reportHTML = r => `<div class="rep">
+// Things the homeowner asked us to install: only ones we offer and they don't already have.
+const wanted = r => r.discounts ? r.discounts.ask.filter(d => d.install && S.installs.includes(d.id)) : [];
+const installPrice = d => d.low && d.high ? `Estimate: ${range(d.low, d.high)}` : "We'll give you a quote.";
+// live: the homeowner's own report screen, where the install boxes can be ticked
+const reportHTML = (r, live) => `<div class="rep">
   <span class="tag">AI review (preview)</span>
   <p class="note small">${NOTE} Findings are based on your yes/no answers.</p>
   <section class="sum">${badge(zoneNow())}
@@ -356,7 +362,7 @@ const reportHTML = r => `<div class="rep">
   ${r.unchecked.length ? `<section class="box note"><h3>Not checked</h3><ul>${r.unchecked.map(t => `<li>${esc(t)}</li>`).join("")}</ul></section>` : ""}
   ${r.discounts ? `<section class="box note"><h2>Insurance discounts to ask about</h2><p class="mut small">Each insurer sets its own discounts and some don't offer these. Ask your agent what you qualify for.</p>
     ${r.discounts.have.length ? `<h3>You already have</h3><ul class="dis">${r.discounts.have.map(d => `<li><strong>${esc(d.title)}.</strong> Make sure you're getting credit. Send your agent ${esc(d.proof)}.</li>`).join("")}</ul>` : ""}
-    ${r.discounts.ask.length ? `<h3>Worth asking about before you buy</h3><ul class="dis">${r.discounts.ask.map(d => `<li><strong>${esc(d.title)}.</strong> ${esc(d.why)}</li>`).join("")}</ul>` : ""}</section>` : ""}
+    ${r.discounts.ask.length ? `<h3>Worth asking about before you buy</h3><ul class="dis">${r.discounts.ask.map(d => `<li><strong>${esc(d.title)}.</strong> ${esc(d.why)}${live && d.install ? `<label class="ck" style="margin:8px 0 4px -20px;padding:12px 14px"><input type="checkbox" data-w="${d.id}"${S.installs.includes(d.id) ? " checked" : ""}><span style="align-self:center"><b style="font-weight:600">Ask Relook to install this</b><span class="mut small">${installPrice(d)}</span></span></label>` : ""}</li>`).join("")}</ul>` : ""}</section>` : ""}
   ${r.others.length ? `<h2>Other photos</h2><div class="pics">${r.others.map(p => `<figure><img src="${esc(photos[p.id])}" alt="${esc(p.title)}"><figcaption>${esc(p.title)}</figcaption></figure>`).join("")}</div>` : ""}
 </div>`;
 const longDate = d => new Date(d).toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" });
@@ -431,10 +437,11 @@ const VIEW = {
       p.questions.map(q => `<fieldset><legend>${esc(q.ask)}</legend><div class="opts yn">${["yes", "no"].map(v => `<label class="opt"><input type="radio" data-q="${p.id}" name="${q.id}" value="${v}"${a[q.id] === v ? " checked" : ""}>${v === "yes" ? "Yes" : "No"}</label>`).join("")}</div></fieldset>`).join("") + ERR; },
   extras: () => `<div style="display:grid;gap:8px">${H1("Could you be missing a discount?")}<p class="mut">Some insurers charge less for homes with these. Tap everything you already have. None? Just tap Next.</p></div>
     <fieldset><legend class="small">I already have</legend><div class="opts">${RELOOK.discounts.map(d => `<label class="ck"><input type="checkbox" data-x="${d.id}"${(S.extras || []).includes(d.id) ? " checked" : ""}><b style="align-self:center;font-weight:500">${esc(d.title)}</b></label>`).join("")}</div></fieldset>`,
-  report: () => H1("Your report") + `<p class="mut">${esc(fullAddress())}<br>${today()}</p>` + reportHTML(buildReport()) +
+  report: () => H1("Your report") + `<p class="mut">${esc(fullAddress())}<br>${today()}</p>` + reportHTML(buildReport(), true) +
     `<div><button type="button" class="btn full" data-do="print">Download report</button><p class="mut small" style="margin-top:8px">In the window that opens, choose "Save as PDF" or share it.</p><p class="err" id="printMsg" role="alert"></p></div>`,
   book: () => H1("Book a free assessment") + `<p class="mut">We'll go over your report with you and answer your questions.</p>` +
     (S.agent ? `<p class="box"><span>Referred by: <strong>${esc(S.agent)}</strong></span></p>` : "") +
+    (wanted(buildReport()).length ? `<div class="box"><strong>You asked us to install</strong><ul style="margin:0;padding-left:20px">${wanted(buildReport()).map(d => `<li>${esc(d.title)}</li>`).join("")}</ul><p class="mut small">This is only a request. We'll go over the price with you first.</p></div>` : "") +
     field("contact", "name", "Name", 'autocomplete="name" autocapitalize="words"') + field("contact", "phone", "Phone", 'type="tel" autocomplete="tel" inputmode="tel"') +
     field("contact", "email", "Email", 'type="email" autocomplete="email" inputmode="email" autocapitalize="none"') +
     select("contact", "best_time", "Best time to reach you", ["Any time", "Morning", "Afternoon", "Evening"]) +
@@ -523,6 +530,7 @@ const submit = async () => {
     address: fullAddress(), insurer: S.home.insurer, what_happened: S.home.happened, zone_result: z ? ZONE[z.status] : "Not checked",
     findings_summary: [...r.list.map(f => `${f.priority}: ${f.title} (${range(f.low, f.high)}). Reported: ${f.seen.join("; ")}.`), ...(r.list.length ? [] : ["No findings."]), ...(r.unchecked.length ? ["Not checked: " + r.unchecked.join(", ") + "."] : [])].join("\n"),
     discounts: r.discounts ? `Has: ${r.discounts.have.map(d => d.title).join("; ") || "none"}\nNot ticked: ${r.discounts.ask.map(d => d.title).join("; ") || "none"}` : "Skipped",
+    install_requests: wanted(r).map(d => d.title).join("; ") || "None",
     estimate_range: r.total, referred_by: S.agent, report_link: S.report ? reportLink() : S.shareFailed ? "Homeowner chose to share photos, but the link couldn't be created" : "Homeowner kept photos on their phone" };
   let ok = false;
   try { ok = (await fetch("/", { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: new URLSearchParams(data).toString() })).ok; } catch {}
@@ -538,6 +546,7 @@ $("app").addEventListener("submit", e => { e.preventDefault(); const s = SCREENS
   if (s.n === "extras" && !S.extras) { S.extras = []; S.submitted = false; } // looked, and has none of them
   go(s.n === "report" && S.submitted ? at("done") : S.i + 1); });
 $("app").addEventListener("input", e => { const t = e.target;
+  if (t.dataset.w) { S.installs = S.installs.filter(id => id !== t.dataset.w).concat(t.checked ? t.dataset.w : []); S.submitted = false; save(); return; }
   if (t.dataset.x) { S.extras = (S.extras || []).filter(id => id !== t.dataset.x).concat(t.checked ? t.dataset.x : []); S.submitted = false; save(); return; }
   if (t.dataset.c) { S[t.dataset.c] = t.checked; if ($("letterRow")) $("letterRow").hidden = !S.share; $("noShare").hidden = S.share; save(); return; }
   if (t.dataset.g) S[t.dataset.g][t.name] = t.value; else if (t.dataset.q) (S.answers[t.dataset.q] ||= {})[t.name] = t.value; else return;
