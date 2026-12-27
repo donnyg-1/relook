@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<script>
+/* =====================================================================
+   EDIT HERE: prices, findings, photo prompts and the insurer list.
+   Everything the homeowner sees in steps 2, 4 and 5 comes from this object.
+   ===================================================================== */
+const RELOOK = {
+
+  // FINDINGS. low/high are dollars. priority is "High", "Medium" or "Low".
+  findings: {
+    vegetation: { title: "Plants touching the house", priority: "High", low: 300, high: 800,
+      why: "Shrubs and trees against the walls can carry flames straight to the house." },
+    gutters: { title: "Debris in gutters or branches over the roof", priority: "High", low: 200, high: 600,
+      why: "Dry leaves and needles at the roof edge catch easily when embers land on them." },
+    zone0to5: { title: "Burnable material within 5 feet of the house", priority: "High", low: 500, high: 1500,
+      why: "The first 5 feet matters most, because embers that land here can set the house itself on fire.",
+      fix: "Replace with gravel or rock." },
+    vents: { title: "Vents without fine metal mesh", priority: "Medium", low: 300, high: 900,
+      why: "Wind can push embers through open vents and start a fire inside the attic or crawl space." },
+    deck: { title: "Items stored under the deck or porch", priority: "Medium", low: 150, high: 400,
+      why: "Anything burning under a deck can spread to the deck and then the house." },
+    fence: { title: "Wood fence attached to the house", priority: "Medium", low: 400, high: 1200,
+      why: "A wood fence can act like a fuse that leads fire right to the wall." },
+    firewood: { title: "Firewood or burnables within 30 feet", priority: "Low", low: 100, high: 300,
+      why: "Woodpiles and stored items burn hot and long, and throw embers toward the house." },
+    brush: { title: "Tall brush or dead trees within 30 feet", priority: "High", low: 800, high: 2500,
+      why: "Thick or dead growth near the house makes a fire hotter and harder to stop." }
+  },
+
+  // PHOTO PROMPTS, one screen each, in this order.
+  //   icon:    name of a drawing in the ICONS list further down
+  //   finding: which finding above gets added
+  //   flagIf:  the answer that adds it, "yes" or "no"
+  //   seen:    how that answer is described in the report
+  // Keep each id as it is: saved answers and photos are filed under it.
+  prompts: [
+    { id: "front", title: "Front of the house", icon: "front",
+      text: "Stand at the street and get the whole house in the frame.",
+      questions: [{ id: "touching", ask: "Are there trees or shrubs touching the house?", flagIf: "yes", finding: "vegetation", seen: "Trees or shrubs touch the house" }] },
+    { id: "roof", title: "Roof edge and gutters", icon: "roof",
+      text: "Stay on the ground. Step back and zoom in on the roof edge and gutters.",
+      questions: [
+        { id: "debris", ask: "Are there leaves or pine needles in the gutters?", flagIf: "yes", finding: "gutters", seen: "Leaves or pine needles in the gutters" },
+        { id: "branches", ask: "Do branches hang over the roof?", flagIf: "yes", finding: "gutters", seen: "Branches hang over the roof" }] },
+    { id: "five", title: "The first 5 feet", icon: "five",
+      text: "Walk all sides of the house. Photograph the ground right next to the wall, wherever it looks worst.",
+      questions: [{ id: "mulch", ask: "Is there bark mulch, dry grass, or plants right against the house?", flagIf: "yes", finding: "zone0to5", seen: "Bark mulch, dry grass or plants right against the house" }] },
+    { id: "vents", title: "Attic or foundation vents", icon: "vents",
+      text: "Find a vent you can reach from the ground and take a close-up.",
+      questions: [{ id: "mesh", ask: "Do the vents have fine metal mesh over them?", flagIf: "no", finding: "vents", seen: "No fine metal mesh over the vents" }] },
+    { id: "deck", title: "Deck or porch", icon: "deck",
+      text: "Get the deck or porch, including the space underneath. No deck? Tap Skip.",
+      questions: [{ id: "storage", ask: "Is anything stored under the deck (wood, boxes, furniture)?", flagIf: "yes", finding: "deck", seen: "Items stored under the deck" }] },
+    { id: "fence", title: "Where a fence meets the house", icon: "fence",
+      text: "Photograph the spot where a wood fence meets the wall. No fence? Tap Skip.",
+      questions: [{ id: "attached", ask: "Does a wood fence connect directly to the house?", flagIf: "yes", finding: "fence", seen: "A wood fence connects directly to the house" }] },
+    { id: "stored", title: "Things stored outside", icon: "stored",
+      text: "Photograph firewood, a propane tank, or anything else stored outside.",
+      questions: [{ id: "burnables", ask: "Is firewood or anything burnable within 30 feet of the house?", flagIf: "yes", finding: "firewood", seen: "Firewood or burnables within 30 feet" }] },
+    { id: "yard", title: "The yard, looking out", icon: "yard",
+      text: "Stand at the back of the house and photograph the yard looking away from it.",
+      questions: [{ id: "brush", ask: "Is there tall brush, dead trees, or scrub oak within 30 feet?", flagIf: "yes", finding: "brush", seen: "Tall brush, dead trees or scrub oak within 30 feet" }] }
+  ],
+
+  insurers: ["State Farm", "Farmers", "Allstate", "Bear River Mutual", "American Family", "Farm Bureau", "Nationwide", "Other", "Not sure"],
+  whatHappened: ["Got a nonrenewal", "Got an inspection list", "Premium went way up", "Just want to be prepared"]
+};
+/* ======================= END OF THE EDIT SECTION ======================= */
+</script>
+<title>Check your home for wildfire risk | Relook</title>
+<meta name="description" content="A free 10-minute wildfire self-check for Utah homeowners. Take guided photos on your phone and see what your insurer is looking for.">
+<link rel="canonical" href="https://relookrisk.com/assess/">
+<link rel="icon" href="/favicon.ico" sizes="any"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta name="theme-color" content="#FBFAF7">
+<meta property="og:type" content="website"><meta property="og:site_name" content="Relook"><meta property="og:url" content="https://relookrisk.com/assess/"><meta property="og:title" content="See what your insurer is looking for, in about 10 minutes"><meta property="og:description" content="A free wildfire self-check for Utah homeowners, done on your phone."><meta property="og:image" content="https://relookrisk.com/og-image.jpg"><meta name="twitter:card" content="summary_large_image">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap">
+<style>
+:root{--bg:#FBFAF7;--ink:#161616;--red:#D9000E;--mut:#3A4250;--line:#DEDBD3;--edge:#8A8D93;--soft:#FCE9EA;--gray:#ECEBE7;color-scheme:light}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased}
+h1,h2,h3{font-family:"Space Grotesk",Inter,system-ui,sans-serif;line-height:1.15;letter-spacing:-.02em;margin:0;text-wrap:balance}
+h1{font-size:30px;font-weight:700}h1:focus{outline:none}
+h2{font-size:21px;font-weight:600}h3{font-size:18px;font-weight:600}
+p{margin:0}a{color:var(--red)}
+:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+.mut{color:var(--mut)}.small{font-size:15px}
+#app{min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;max-width:600px;margin:0 auto}
+.head{padding:calc(14px + env(safe-area-inset-top)) 20px 0}
+.head .row{display:flex;justify-content:space-between;align-items:center;font-size:15px;color:var(--mut);font-weight:500}
+.head a{display:flex;align-items:center;min-height:44px}.head img{display:block;height:22px;width:auto}
+.bar{height:6px;border-radius:6px;background:var(--gray);overflow:hidden;margin-top:4px}
+.bar i{display:block;height:100%;background:var(--red);border-radius:6px;transition:width .25s}
+main{flex:1;padding:18px 20px 24px;display:grid;gap:18px;align-content:start}
+.nav{position:sticky;bottom:0;background:var(--bg);border-top:1px solid var(--line);padding:12px 20px;display:flex;gap:12px;z-index:2}
+.foot{padding:4px 20px calc(16px + env(safe-area-inset-bottom));text-align:center;font-size:14px;color:var(--mut)}
+.btn{appearance:none;display:flex;align-items:center;justify-content:center;min-height:54px;padding:12px 20px;border-radius:12px;border:1.5px solid var(--edge);background:#fff;color:var(--ink);font:600 17px/1.2 Inter,system-ui,sans-serif;cursor:pointer;text-decoration:none;touch-action:manipulation}
+.btn.pri{background:var(--red);border-color:var(--red);color:#fff}.btn.pri:active{background:#B5000C}
+.btn:disabled{opacity:.6;cursor:default}
+.nav .pri{flex:1}.full{width:100%}
+.link{background:none;border:0;padding:10px 0;min-height:44px;font:500 16px Inter,system-ui,sans-serif;color:var(--mut);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.bul{list-style:none;padding:0;margin:0;display:grid;gap:14px}
+.bul li{display:flex;gap:14px;align-items:center}
+.bul b{flex:none;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:var(--soft);color:var(--red);font:600 16px "Space Grotesk",sans-serif}
+.f{display:grid;gap:6px;font-weight:500;font-size:16px}
+.f input,.f select,.f textarea{appearance:none;width:100%;min-height:52px;padding:12px 14px;border:1.5px solid var(--edge);border-radius:12px;background:#fff;color:var(--ink);font:17px Inter,system-ui,sans-serif}
+.f select{background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='9' fill='none' stroke='%233A4250' stroke-width='2'%3E%3Cpath d='M1 1l6 6 6-6'/%3E%3C/svg%3E") no-repeat right 16px center;padding-right:42px}
+.f [aria-invalid=true]{border-color:var(--red)}
+.two{display:grid;grid-template-columns:3fr 2fr;gap:12px}
+fieldset{border:0;padding:0;margin:0}legend{padding:0;margin-bottom:10px;font-weight:600;font-size:18px;line-height:1.35}
+.opts{display:grid;gap:10px}.yn{grid-template-columns:1fr 1fr}
+.opt{position:relative;display:flex;align-items:center;min-height:54px;padding:12px 16px;border:1.5px solid var(--edge);border-radius:12px;background:#fff;font-weight:500;cursor:pointer;touch-action:manipulation}
+.yn .opt{justify-content:center}
+.opt input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+.opt:has(input:checked){border-color:var(--red);background:var(--soft);box-shadow:inset 0 0 0 1px var(--red)}
+.opt:has(input:focus-visible){outline:3px solid var(--ink);outline-offset:2px}
+.err{color:#B5000C;font-weight:500}
+.shot{border:1px solid var(--line);border-radius:16px;background:#fff;overflow:hidden}
+.shot svg{display:block;width:100%;height:128px;padding:8px}
+.shot img{display:block;width:100%;height:180px;object-fit:cover}
+svg.ic{fill:none;stroke:var(--ink);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+svg.ic .r{stroke:var(--red)}svg.ic .rf{stroke:var(--red);fill:var(--soft)}svg.ic text{fill:var(--red);stroke:none;font:600 13px Inter,sans-serif}
+.pick{position:relative}.pick input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font-size:0}
+.pick:focus-within .btn{outline:3px solid var(--ink);outline-offset:2px}
+.badge{border-radius:14px;padding:16px 18px;font-weight:600;line-height:1.4;background:var(--gray);color:var(--ink)}
+.badge.in{background:var(--red);color:#fff}
+.load{display:flex;gap:14px;align-items:center;padding:18px;border:1px solid var(--line);border-radius:14px;background:#fff}
+.spin{flex:none;width:26px;height:26px;border-radius:50%;border:3px solid var(--gray);border-top-color:var(--red);animation:s .9s linear infinite}@keyframes s{to{transform:rotate(1turn)}}
+.box{border:1px solid var(--line);border-radius:14px;background:#fff;padding:16px 18px;display:grid;gap:8px}
+/* report: the same markup is used on screen and in print */
+.rep{display:grid;gap:18px}
+.tag{justify-self:start;border:1.5px solid var(--ink);border-radius:8px;padding:4px 10px;font-weight:600;font-size:14px}
+.sum{border:1px solid var(--line);border-radius:16px;background:#fff;padding:18px;display:grid;gap:16px}
+.cnt{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center}
+.cnt div{border-radius:10px;background:var(--gray);padding:10px 4px;font-size:15px}.cnt b{display:block;font:700 26px/1.1 "Space Grotesk",sans-serif}
+.cnt .High{background:var(--soft);color:#B5000C}
+.tot b{display:block;font:700 28px/1.2 "Space Grotesk",sans-serif}
+.fd{border:1px solid var(--line);border-radius:16px;background:#fff;overflow:hidden}
+.fd img{display:block;width:100%;height:190px;object-fit:cover}
+.fd .tx{padding:16px 18px;display:grid;gap:8px}
+.pr{justify-self:start;border-radius:6px;padding:3px 9px;font-weight:600;font-size:14px;background:var(--gray)}
+.pr.High{background:var(--red);color:#fff}.pr.Medium{background:var(--mut);color:#fff}
+.price{font-weight:600}
+.pics{display:grid;grid-template-columns:1fr 1fr;gap:12px}.pics figure{margin:0}.pics img{display:block;width:100%;height:120px;object-fit:cover;border-radius:10px}.pics figcaption{font-size:14px;color:var(--mut);margin-top:4px}
+.rep ul{margin:0;padding-left:20px}
+#print{display:none}
+@media (min-width:640px){h1{font-size:36px}}
+@media (prefers-reduced-motion:reduce){.spin{animation-duration:3s}.bar i{transition:none}}
+@media print{
+  @page{margin:.6in}
+  body{background:#fff;font-size:11pt}
+  body>*:not(#print){display:none!important}
+  #print{display:block}
+  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .ph{display:flex;justify-content:space-between;align-items:flex-end;gap:20px;border-bottom:3px solid var(--red);padding-bottom:10px;margin-bottom:16px}
+  .ph strong{font:700 24pt/1 "Space Grotesk",sans-serif}
+  .sum,.fd,.note,.pics figure,.lt{break-inside:avoid}h2{break-after:avoid}
+  .fd{position:relative}.fd img{position:absolute;left:0;top:0;width:2.3in;height:100%}.fd .tx{align-content:start;padding:12px 16px}.fd img+.tx{margin-left:2.3in;min-height:1.8in}
+  .pics{grid-template-columns:1fr 1fr 1fr}.pics img{height:1.5in}
+  .lt img{display:block;max-width:100%;max-height:8in}
+  .pf{margin-top:18px;border-top:1px solid var(--line);padding-top:10px;font-size:10pt}
+}
+</style>
+</head>
+<body>
+
+<form id="app" novalidate>
+  <header class="head">
+    <div class="row"><a href="/" aria-label="Relook home"><img src="/relook-logo-sm.png" alt="Relook" width="104" height="22"></a><span id="stepTxt"></span></div>
+    <div class="bar" id="bar" role="progressbar" aria-label="Progress" aria-valuemin="0" aria-valuemax="7"><i></i></div>
+  </header>
+  <main id="main"><noscript>This tool needs JavaScript. Please call or text 801-362-4928 and we'll help you directly.</noscript></main>
+  <div class="nav" id="nav"></div>
+  <footer class="foot">Your photos stay on your phone unless you send them to us.</footer>
+</form>
+
+<!-- Print / PDF version of the report, filled in by script -->
+<div id="print"></div>
+
+<!-- Static copy of the booking form. Netlify reads this at deploy time, so any
+     field added to the booking screen must also be added here. -->
+<form name="assessment" method="POST" data-netlify="true" netlify-honeypot="bot-field" hidden>
+  <input type="hidden" name="form-name" value="assessment">
+  <input name="bot-field">
+  <input name="name"><input type="tel" name="phone"><input type="email" name="email">
+  <input name="best_time"><textarea name="notes"></textarea>
+  <input type="hidden" name="address"><input type="hidden" name="insurer"><input type="hidden" name="what_happened">
+  <input type="hidden" name="zone_result"><textarea name="findings_summary"></textarea>
+  <input type="hidden" name="estimate_range"><input type="hidden" name="referred_by">
+</form>
+
+<script>
+{
+const HOUSE = '<path d="M72 66v52h96V66M60 70l60-44 60 44"/><path d="M110 118V90h20v28M84 78h16v14H84zM140 78h16v14h-16z"/>';
+const ICONS = {
+  front: HOUSE + '<path d="M30 118h180"/><path class="rf" d="M168 118c-3-9 0-15 6-17 0-9 14-11 17-3 8 0 11 12 5 20z"/><path class="r" d="M36 32V16h18M204 32V16h-18M36 112v16h18M204 112v16h-18"/>',
+  roof: '<path d="M20 74L150 22l70 34M40 84v44M204 74v54"/><path d="M40 128h164"/><path class="rf" d="M20 74h200v12a6 6 0 0 1-6 6H26a6 6 0 0 1-6-6z"/><path class="r" d="M60 74c0-9 7-13 14-13 0 8-5 13-14 13zM104 74c-1-8 5-14 13-15 1 8-4 15-13 15zM156 74c0-8 6-13 14-13 0 8-5 13-14 13z"/><path d="M226 10c-24 2-44 8-64 6M204 13l-10 14M188 16l-10 12"/>',
+  five: '<rect class="rf" x="46" y="16" width="148" height="108" rx="12" stroke-dasharray="7 7"/><rect x="78" y="42" width="84" height="56" fill="#fff"/><path d="M78 42l28 28-28 28M162 42l-28 28 28 28M106 70h28"/><path class="r" d="M165 70h26M170 65l-5 5 5 5M186 65l5 5-5 5"/><text x="105" y="117">5 feet</text>',
+  vents: '<path d="M20 24h200M20 116h200M20 47h36M20 70h36M20 93h36M184 47h36M184 70h36M184 93h36"/><rect class="rf" x="62" y="36" width="116" height="68" rx="4"/><path class="r" d="M62 53h116M62 70h116M62 87h116M85 36v68M108 36v68M131 36v68M154 36v68"/>',
+  deck: '<path d="M20 14h74v104M20 118h200M40 32h28v24H40z"/><path d="M94 62h122v10H94zM210 72v46M152 72v46M106 62V38h104v24M126 38v24M147 38v24M168 38v24M189 38v24"/><path class="rf" d="M106 94h28v24h-28zM164 100h34v18h-34z"/><path class="r" d="M106 102h28M120 94v8M164 109h34"/>',
+  fence: '<path d="M20 14h78v106M20 120h200M38 34h30v26H38z"/><path d="M98 72h122M98 100h122M106 120V62l7-8 7 8v58M130 120V62l7-8 7 8v58M154 120V62l7-8 7 8v58M178 120V62l7-8 7 8v58M202 120V62l7-8 7 8v58"/><circle class="r" cx="100" cy="86" r="27"/>',
+  stored: '<path d="M16 118h208"/><g class="rf"><circle class="rf" cx="40" cy="106" r="12"/><circle class="rf" cx="64" cy="106" r="12"/><circle class="rf" cx="88" cy="106" r="12"/><circle class="rf" cx="52" cy="85" r="12"/><circle class="rf" cx="76" cy="85" r="12"/><circle class="rf" cx="64" cy="64" r="12"/></g><rect x="128" y="62" width="86" height="42" rx="21"/><path d="M146 104v14M196 104v14M163 62v-9h16v9"/>',
+  yard: '<path d="M16 118h208M16 48l38-26M46 28v90M28 118V88h-12"/><path class="r" d="M62 78l44-34M62 90l44 24" stroke-dasharray="6 6"/><path class="rf" d="M118 118c-7-14 0-26 9-27 1-13 18-14 21-2 10 1 14 17 7 29z"/><path class="r" d="M190 118V34M190 62l-18-17M190 54l16-17M190 84l-20-13M190 78l20-15"/>'
+};
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const money = n => "$" + n.toLocaleString("en-US");
+const range = (a, b) => `${money(a)}-${money(b)}`;
+
+/* ---------- screens ---------- */
+const P = RELOOK.prompts;
+const SCREENS = [{ n: "welcome", step: 1 }, { n: "home", step: 2 }, { n: "zone", step: 3 },
+  ...P.map((p, k) => ({ n: "photo", step: 4, k })), { n: "report", step: 5 }, { n: "book", step: 6 }, { n: "done", step: 7 }];
+const at = n => SCREENS.findIndex(s => s.n === n);
+
+/* ---------- saved progress ---------- */
+const KEY = "relook-assess", PKEY = "relook-assess-photo-";
+const fresh = () => ({ i: 0, home: {}, zone: null, answers: {}, contact: {}, agent: "", submitted: false });
+let S = fresh(), photos = {};
+const photoIds = ["letter", ...P.map(p => p.id)];
+try {
+  S = Object.assign(S, JSON.parse(localStorage.getItem(KEY) || "{}"));
+  photoIds.forEach(id => { const d = localStorage.getItem(PKEY + id); if (d) photos[id] = d; });
+} catch {}
+if (!SCREENS[S.i]) S.i = 0;
+const putState = () => localStorage.setItem(KEY, JSON.stringify(S));
+const save = () => { try { putState(); } catch { compactPhotos().then(() => { try { putState(); } catch {} }); } };
+// Storage full: keep smaller saved copies. The full-size ones stay in memory for this visit.
+const compactPhotos = async () => { for (const id of Object.keys(photos)) {
+  try { const small = await toJpeg(photos[id], 640, 0.5); localStorage.removeItem(PKEY + id); localStorage.setItem(PKEY + id, small); } catch {} } };
+const storePhoto = async id => { try { localStorage.setItem(PKEY + id, photos[id]); }
+  catch { try { localStorage.removeItem(PKEY + id); } catch {} await compactPhotos(); } };
+
+const urlAgent = (new URLSearchParams(location.search).get("agent") || "").trim().slice(0, 80);
+if (urlAgent) S.agent = urlAgent;
+
+/* ---------- photos ---------- */
+const toJpeg = (src, maxW, q) => new Promise((ok, no) => { const im = new Image(); im.onerror = no;
+  im.onload = () => { try { const s = Math.min(1, maxW / im.naturalWidth), c = document.createElement("canvas");
+    c.width = Math.round(im.naturalWidth * s); c.height = Math.round(im.naturalHeight * s);
+    const x = c.getContext("2d"); x.fillStyle = "#fff"; x.fillRect(0, 0, c.width, c.height); x.drawImage(im, 0, 0, c.width, c.height); ok(c.toDataURL("image/jpeg", q)); } catch (e) { no(e); } };
+  im.src = src; });
+const addPhoto = async (id, file) => {
+  const msg = $("photoMsg"); if (msg) { msg.className = "mut"; msg.textContent = "Getting your photo ready…"; }
+  const url = URL.createObjectURL(file); let ok = true;
+  try { photos[id] = await toJpeg(url, 1024, 0.7); } catch { ok = false; }
+  URL.revokeObjectURL(url);
+  const wrap = document.querySelector(`[data-photo="${id}"]`);
+  if (wrap) wrap.innerHTML = photoHTML(id);
+  if (!ok && $("photoMsg")) { $("photoMsg").className = "err"; $("photoMsg").textContent = "That photo didn't work. Please try again."; }
+  if (ok) await storePhoto(id);
+};
+const photoHTML = id => { const letter = id === "letter", has = photos[id], p = P.find(x => x.id === id);
+  const view = has ? `<div class="shot"><img src="${esc(has)}" alt="Your photo: ${letter ? "insurer's letter" : esc(p.title)}"></div>`
+    : letter ? "" : `<div class="shot"><svg class="ic" viewBox="0 0 240 140" role="img" aria-label="Drawing: ${esc(p.title)}">${ICONS[p.icon] || ""}</svg></div>`;
+  const label = letter ? (has ? "Change photo" : "Add photo") : (has ? "Retake photo" : "Take photo");
+  return `${view}<div class="pick" style="margin-top:${view ? 12 : 0}px"><span class="btn full${letter || has ? "" : " pri"}" aria-hidden="true">${label}</span>
+    <input type="file" accept="image/*"${letter ? "" : ' capture="environment"'} data-file="${id}" aria-label="${label}"></div><p id="photoMsg" role="status"></p>`; };
+
+/* ---------- wildfire zone check ---------- */
+const fullAddress = () => { const h = S.home; return `${h.street}, ${h.city}, UT ${h.zip}`; };
+const getJSON = async url => { const ac = new AbortController(), t = setTimeout(() => ac.abort(), 12000);
+  try { const r = await fetch(url, { signal: ac.signal }); if (!r.ok) throw Error(r.status); const j = await r.json(); if (j.error) throw Error(j.error.message); return j; } finally { clearTimeout(t); } };
+const lookUpZone = async address => {
+  const g = await getJSON("https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates?SingleLine=" + encodeURIComponent(address) + "&f=json&maxLocations=1&outFields=Addr_type,RegionAbbr");
+  const c = g.candidates && g.candidates[0];
+  // The geocoder always tries to return something, even another state. Only trust an actual Utah house address.
+  if (!c || c.attributes.RegionAbbr !== "UT" || c.score < 85 || !["PointAddress", "Subaddress", "StreetAddress", "Parcel"].includes(c.attributes.Addr_type)) return { status: "notfound" };
+  const q = await getJSON("https://services.arcgis.com/ZzrwjTRez6FJiOq4/arcgis/rest/services/Utah_High_Risk_WUI_Properties/FeatureServer/1/query?geometry=" + c.location.x + "," + c.location.y + "&geometryType=esriGeometryPoint&inSR=4326&spatialRel=esriSpatialRelIntersects&returnCountOnly=true&f=json");
+  if (typeof q.count !== "number") throw Error("no count");
+  return { status: q.count > 0 ? "in" : "out", matched: c.address };
+};
+const ZONE = {
+  in: "Your home is inside Utah's high-risk wildfire zone",
+  out: "Your home is outside the state's high-risk zone, but insurers use their own maps, so it's still worth checking",
+  error: "We couldn't check the map right now",
+  notfound: "We couldn't find that exact address on the map"
+};
+const zoneNow = () => S.zone && S.zone.address === fullAddress() ? S.zone : null;
+const badge = z => `<p class="badge${z && z.status === "in" ? " in" : ""}">${z ? ZONE[z.status] : "Wildfire zone not checked"}</p>`;
+const zoneBody = z => !z ? `<div class="load"><span class="spin"></span><span>Checking the state's wildfire map…</span></div>`
+  : badge(z) + ({
+    in: `<p>This is the state's map of areas where wildfire risk to homes is highest. Next, we'll look at what you can do about it.</p>`,
+    out: `<p>Next, we'll look at the things insurers often flag.</p>`,
+    error: `<p>That's okay. You can keep going, and we'll check it for you later.</p><button type="button" class="btn" data-do="recheck">Try again</button>`,
+    notfound: `<p>Check the address for typos, or keep going and we'll look it up for you later.</p><button type="button" class="btn" data-do="fix-address">Fix the address</button>`
+  })[z.status] + `<p class="mut small">Address checked: ${esc(z.matched || z.address)}</p>`;
+const runZone = async () => {
+  const address = fullAddress(); let z;
+  try { z = await lookUpZone(address); } catch { z = { status: "error" }; }
+  if (address !== fullAddress()) return;
+  S.zone = { ...z, address }; save();
+  if (SCREENS[S.i].n === "zone") $("zone").innerHTML = zoneBody(S.zone);
+};
+
+/* ---------- report rules ---------- */
+const buildReport = () => {
+  const found = {}, unchecked = [];
+  P.forEach(p => { const a = S.answers[p.id] || {};
+    p.questions.forEach(q => { if (a[q.id] === q.flagIf) (found[q.finding] ||= { ...RELOOK.findings[q.finding], seen: [], photo: photos[p.id], photoId: p.id }).seen.push(q.seen); });
+    if (p.questions.some(q => !a[q.id])) unchecked.push(p.title); });
+  const order = ["High", "Medium", "Low"];
+  const list = Object.values(found).sort((a, b) => order.indexOf(a.priority) - order.indexOf(b.priority));
+  const low = list.reduce((t, f) => t + f.low, 0), high = list.reduce((t, f) => t + f.high, 0);
+  return { list, unchecked, counts: order.map(o => [o, list.filter(f => f.priority === o).length]), total: list.length ? range(low, high) : "None",
+    others: P.filter(p => photos[p.id] && !list.some(f => f.photoId === p.id)) };
+};
+const NOTE = "This is a preliminary self-check, not an official inspection. A Relook assessment confirms everything in person.";
+const reportHTML = r => `<div class="rep">
+  <span class="tag">AI review (preview)</span>
+  <p class="note small">${NOTE} Findings are based on your yes/no answers.</p>
+  <section class="sum">${badge(zoneNow())}
+    <div><p style="margin-bottom:8px"><strong>${r.list.length} ${r.list.length === 1 ? "finding" : "findings"}</strong></p><div class="cnt">${r.counts.map(([p, n]) => `<div class="${n ? p : ""}"><b>${n}</b>${p}</div>`).join("")}</div></div>
+    <p class="tot"><span class="mut">Total estimated range</span><b>${r.total}</b></p></section>
+  ${r.list.length ? `<h2>What we found</h2>` + r.list.map(f => `<article class="fd">${f.photo ? `<img src="${esc(f.photo)}" alt="Your photo for: ${esc(f.title)}">` : ""}<div class="tx">
+    <span class="pr ${f.priority}">${f.priority} priority</span><h3>${esc(f.title)}</h3><p class="mut small">You reported: ${esc(f.seen.join("; "))}.${f.photo ? "" : " No photo taken."}</p>
+    <p><strong>Why insurers care:</strong> ${esc(f.why)}</p>${f.fix ? `<p><strong>Typical fix:</strong> ${esc(f.fix)}</p>` : ""}<p class="price">Estimate: ${range(f.low, f.high)}</p></div></article>`).join("")
+    : `<p>${r.unchecked.length === P.length ? "You haven't answered any checks yet, so there's nothing to report. Go back any time to add them." : "Nothing was flagged in the checks you answered."}</p>`}
+  ${r.unchecked.length ? `<section class="box note"><h3>Not checked</h3><ul>${r.unchecked.map(t => `<li>${esc(t)}</li>`).join("")}</ul></section>` : ""}
+  ${r.others.length ? `<h2>Other photos</h2><div class="pics">${r.others.map(p => `<figure><img src="${esc(photos[p.id])}" alt="${esc(p.title)}"><figcaption>${esc(p.title)}</figcaption></figure>`).join("")}</div>` : ""}
+</div>`;
+const today = () => new Date().toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" });
+// Filled in ahead of time so the photos are ready when the print window opens.
+const fillPrint = () => { const h = S.home; $("print").innerHTML = `<div class="ph"><div><strong>Relook</strong><p>Home wildfire self-check</p></div><p style="text-align:right">${today()}<br>801-362-4928</p></div>
+  <p style="margin-bottom:16px"><b>${esc(fullAddress())}</b><br>Insurer: ${esc(h.insurer)} · ${esc(h.happened)}</p>${reportHTML(buildReport())}
+  ${photos.letter ? `<div class="lt" style="margin-top:18px"><h2 style="margin-bottom:8px">Letter from the insurer</h2><img src="${esc(photos.letter)}" alt="Insurer's letter"></div>` : ""}
+  <p class="pf">Relook · 801-362-4928 · donavan@relookrisk.com · relookrisk.com</p>`; };
+const TITLE = document.title;
+addEventListener("beforeprint", () => { document.title = "Relook report - " + (S.home.street || "my home"); });
+addEventListener("afterprint", () => { document.title = TITLE; });
+
+/* ---------- screen content ---------- */
+const field = (group, name, label, attrs = "") => `<label class="f">${label}<input data-g="${group}" name="${name}" value="${esc(S[group][name])}" ${attrs}></label>`;
+const select = (group, name, label, opts) => `<label class="f">${label}<select data-g="${group}" name="${name}"><option value="">Choose one</option>${opts.map(o => `<option${S[group][name] === o ? " selected" : ""}>${esc(o)}</option>`).join("")}</select></label>`;
+const H1 = t => `<h1 tabindex="-1">${t}</h1>`;
+const ERR = `<p class="err" id="err" role="alert" hidden></p>`;
+
+const VIEW = {
+  welcome: () => H1("See what your insurer is looking for, in about 10 minutes.") +
+    `<ul class="bul"><li><b>1</b>Take guided photos</li><li><b>2</b>Get a free report</li><li><b>3</b>Book a fix if you want one</li></ul>`,
+  home: () => H1("Your home") + field("home", "street", "Street address", 'autocomplete="address-line1" autocapitalize="words"') +
+    `<div class="two">${field("home", "city", "City", 'autocomplete="address-level2" autocapitalize="words"')}${field("home", "zip", "ZIP", 'autocomplete="postal-code" inputmode="numeric" maxlength="5"')}</div>` +
+    `<p class="mut small" style="margin-top:-8px">We use your address to check the state's wildfire map.</p>` +
+    select("home", "insurer", "Your home insurer", RELOOK.insurers) +
+    `<fieldset><legend>What happened?</legend><div class="opts">${RELOOK.whatHappened.map(o => `<label class="opt"><input type="radio" data-g="home" name="happened" value="${esc(o)}"${S.home.happened === o ? " checked" : ""}>${esc(o)}</label>`).join("")}</div></fieldset>` +
+    `<div><h3>Photo of your insurer's letter or inspection list <span class="mut" style="font-weight:500">(optional)</span></h3><div data-photo="letter" style="margin-top:10px">${photoHTML("letter")}</div></div>` + ERR,
+  zone: () => H1("Wildfire zone check") + `<div id="zone" role="status" style="display:grid;gap:16px">${zoneBody(zoneNow())}</div>`,
+  photo: ({ k }) => { const p = P[k], a = S.answers[p.id] || {};
+    return `<div style="display:grid;gap:8px"><p class="mut small">Photo ${k + 1} of ${P.length}</p>${H1(esc(p.title))}<p class="mut">${esc(p.text)}</p></div><div data-photo="${p.id}">${photoHTML(p.id)}</div>` +
+      p.questions.map(q => `<fieldset><legend>${esc(q.ask)}</legend><div class="opts yn">${["yes", "no"].map(v => `<label class="opt"><input type="radio" data-q="${p.id}" name="${q.id}" value="${v}"${a[q.id] === v ? " checked" : ""}>${v === "yes" ? "Yes" : "No"}</label>`).join("")}</div></fieldset>`).join("") + ERR; },
+  report: () => H1("Your report") + `<p class="mut">${esc(fullAddress())}<br>${today()}</p>` + reportHTML(buildReport()) +
+    `<div><button type="button" class="btn full" data-do="print">Download report</button><p class="mut small" style="margin-top:8px">In the window that opens, choose "Save as PDF" or share it.</p><p class="err" id="printMsg" role="alert"></p></div>`,
+  book: () => H1("Book a free assessment") + `<p class="mut">We'll go over your report with you and answer your questions.</p>` +
+    (S.agent ? `<p class="box"><span>Referred by: <strong>${esc(S.agent)}</strong></span></p>` : "") +
+    field("contact", "name", "Name", 'autocomplete="name" autocapitalize="words"') + field("contact", "phone", "Phone", 'type="tel" autocomplete="tel" inputmode="tel"') +
+    field("contact", "email", "Email", 'type="email" autocomplete="email" inputmode="email" autocapitalize="none"') +
+    select("contact", "best_time", "Best time to reach you", ["Any time", "Morning", "Afternoon", "Evening"]) +
+    `<label class="f">Notes (optional)<textarea data-g="contact" name="notes" rows="3">${esc(S.contact.notes)}</textarea></label><p hidden><label>Leave empty <input name="bot-field" id="hp" tabindex="-1" autocomplete="off"></label></p>` +
+    `<p class="box small"><span>We'll get your contact details, address and report summary. Your photos aren't sent. <strong>Bring these photos up on our call.</strong></span></p>` + ERR,
+  done: () => H1(`Thanks, ${esc((S.contact.name || "").trim())}. Donavan will reach out within 24 hours.`) +
+    `<p>Need us sooner? Call or text <a href="tel:+18013624928">801-362-4928</a> or email <a href="mailto:donavan@relookrisk.com">donavan@relookrisk.com</a>.</p>
+    <button type="button" class="btn pri full" data-do="print">Download your report</button><p class="err" id="printMsg" role="alert"></p>
+    <p class="mut">Keep your photos handy and bring them up on our call.</p>
+    <button type="button" class="link" data-do="reset">Start over and delete my answers and photos</button>`
+};
+const NEXT = { welcome: "Start", report: "Book a free assessment", book: "Send request" };
+
+const show = (i, focus = true) => {
+  if (i > at("home") && !S.home.happened) i = 0; // e.g. phone back button after "Start over"
+  S.i = i; save(); const s = SCREENS[i];
+  $("main").innerHTML = VIEW[s.n](s);
+  $("stepTxt").textContent = `Step ${s.step} of 7`;
+  const done = s.step - 1 + (s.n === "photo" ? s.k / P.length : 0);
+  $("bar").firstElementChild.style.width = Math.max(4, (done + (s.n === "done" ? 1 : 0)) / 7 * 100) + "%"; $("bar").setAttribute("aria-valuenow", s.step);
+  $("nav").hidden = s.n === "done";
+  $("nav").innerHTML = (i ? `<button type="button" class="btn" data-do="back">Back</button>` : "") + (s.n === "photo" ? `<button type="button" class="btn" data-do="skip">Skip</button>` : "") + `<button type="submit" class="btn pri" id="next">${NEXT[s.n] || "Next"}</button>`;
+  if (s.n === "zone" && (!zoneNow() || S.zone.status === "error")) { $("zone").innerHTML = zoneBody(null); runZone(); }
+  if (s.n === "report" || s.n === "done") fillPrint();
+  scrollTo(0, 0); if (focus) document.querySelector("h1").focus({ preventScroll: true });
+};
+
+/* ---------- moving between screens (the phone's own back button works too) ---------- */
+const depth = () => (history.state && history.state.depth) || 0;
+const go = i => { history.pushState({ i, depth: depth() + 1 }, ""); show(i); };
+const back = () => { if (depth()) history.back(); else { history.replaceState({ i: S.i - 1, depth: 0 }, ""); show(S.i - 1); } };
+addEventListener("popstate", e => { if (e.state && SCREENS[e.state.i]) show(S.submitted && SCREENS[e.state.i].n === "book" ? at("done") : e.state.i); });
+
+const fail = (msg, name) => { $("err").textContent = msg; $("err").hidden = false; document.querySelectorAll("[aria-invalid]").forEach(e => e.removeAttribute("aria-invalid"));
+  const el = name && document.querySelector(`#main [name="${name}"]`); if (el) { el.setAttribute("aria-invalid", "true"); el.focus(); } $("err").scrollIntoView({ block: "center" }); return false; };
+const CHECK = {
+  home: () => { const h = S.home, blank = k => !(h[k] || "").trim();
+    if (blank("street")) return fail("Please add your street address.", "street");
+    if (blank("city")) return fail("Please add your city.", "city");
+    if (!/^\d{5}$/.test((h.zip || "").trim())) return fail("Please add your 5-digit ZIP.", "zip");
+    if (!h.insurer) return fail("Please choose your insurer. \"Not sure\" is fine.", "insurer");
+    if (!h.happened) return fail("Please tell us what happened.", "happened");
+    return true; },
+  photo: ({ k }) => { const a = S.answers[P[k].id] || {}, q = P[k].questions.find(q => !a[q.id]);
+    return q ? fail("Please answer yes or no, or tap Skip.", q.id) : true; },
+  book: () => { const c = S.contact, phone = (c.phone || "").replace(/\D/g, ""), email = (c.email || "").trim();
+    if (!(c.name || "").trim()) return fail("Please add your name.", "name");
+    if (!phone && !email) return fail("Please add a phone number or email so we can reach you.", "phone");
+    if (phone && phone.length < 10) return fail("Please check your phone number.", "phone");
+    if (email && !/^\S+@\S+\.\S+$/.test(email)) return fail("Please check your email.", "email");
+    return true; }
+};
+
+const submit = async () => {
+  const r = buildReport(), c = S.contact, b = $("next"), z = zoneNow();
+  const data = { "form-name": "assessment", "bot-field": $("hp").value, name: c.name.trim(), phone: c.phone || "", email: (c.email || "").trim(), best_time: c.best_time || "", notes: c.notes || "",
+    address: fullAddress(), insurer: S.home.insurer, what_happened: S.home.happened, zone_result: z ? ZONE[z.status] : "Not checked",
+    findings_summary: [...r.list.map(f => `${f.priority}: ${f.title} (${range(f.low, f.high)}). Reported: ${f.seen.join("; ")}.`), ...(r.list.length ? [] : ["No findings."]), ...(r.unchecked.length ? ["Not checked: " + r.unchecked.join(", ") + "."] : [])].join("\n"),
+    estimate_range: r.total, referred_by: S.agent };
+  b.disabled = true; b.textContent = "Sending…"; $("err").hidden = true;
+  let ok = false;
+  try { ok = (await fetch("/", { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: new URLSearchParams(data).toString() })).ok; } catch {}
+  if (ok) { S.submitted = true; const i = at("done"); if (SCREENS[S.i].n === "book") { history.replaceState({ i, depth: depth() }, ""); show(i); } else save(); return; }
+  if (!b.isConnected) return;
+  b.disabled = false; b.textContent = NEXT.book;
+  $("err").innerHTML = `That didn't go through. Please try again, or call or text <a href="tel:+18013624928">801-362-4928</a>.`; $("err").hidden = false; $("err").scrollIntoView({ block: "center" });
+};
+
+$("app").addEventListener("submit", e => { e.preventDefault(); const s = SCREENS[S.i];
+  if (s.n === "done" || $("next").disabled || (CHECK[s.n] && !CHECK[s.n](s))) return;
+  if (s.n === "book") return submit();
+  go(s.n === "report" && S.submitted ? at("done") : S.i + 1); });
+$("app").addEventListener("input", e => { const t = e.target;
+  if (t.dataset.g) S[t.dataset.g][t.name] = t.value; else if (t.dataset.q) (S.answers[t.dataset.q] ||= {})[t.name] = t.value; else return;
+  if (t.dataset.g !== "contact") S.submitted = false; // changed answers can be sent again
+  t.removeAttribute("aria-invalid"); if ($("err")) $("err").hidden = true; save(); });
+$("app").addEventListener("change", e => { const t = e.target; if (t.dataset.file && t.files[0]) addPhoto(t.dataset.file, t.files[0]); });
+$("app").addEventListener("click", e => { const b = e.target.closest("[data-do]"); if (!b) return;
+  ({ back, skip: () => go(S.i + 1), "fix-address": () => go(at("home")),
+    recheck: () => { $("zone").innerHTML = zoneBody(null); runZone(); },
+    print: () => { if (window.print) window.print(); else $("printMsg").textContent = "This browser can't save the report. Open this page in Safari or Chrome."; },
+    reset: () => { if (!confirm("Delete your answers and photos from this phone?")) return;
+      const agent = S.agent; S = fresh(); S.agent = agent; photos = {}; $("print").innerHTML = "";
+      try { photoIds.forEach(id => localStorage.removeItem(PKEY + id)); } catch {}
+      go(0); }
+  })[b.dataset.do](); });
+
+history.replaceState({ i: S.i, depth: depth() }, "");
+show(S.i, false);
+}
+</script>
+</body>
+</html>

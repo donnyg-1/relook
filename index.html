@@ -370,7 +370,7 @@ dialog::backdrop{background:rgba(18,20,18,.5);backdrop-filter:blur(4px)}
 .rv.pre{opacity:0;transform:translateY(24px)}
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.rv,.rv.pre{opacity:1;transform:none;transition:none}.steps::after{transition:none}*{animation:none!important}}
 /* responsive */
-@media (max-width:1080px){.nav a{padding:8px 9px}.abody{grid-template-columns:minmax(0,1fr)}.aside{display:none}}
+@media (max-width:1080px){.nav a{padding:8px 7px;white-space:nowrap}.abody{grid-template-columns:minmax(0,1fr)}.aside{display:none}}
 @media (max-width:960px){.nav{display:none}.menu{display:grid;place-items:center;margin-left:8px}.top .btn{margin-left:auto}
   .nav.open{display:flex;flex-direction:column;position:absolute;top:68px;left:0;right:0;background:var(--bg);border-bottom:1px solid var(--line);padding:12px max(4vw,20px) 20px}
   .nav.open a{font-size:17px;padding:12px 0;border-radius:0;border-bottom:1px solid var(--line)}
@@ -387,7 +387,7 @@ dialog::backdrop{background:rgba(18,20,18,.5);backdrop-filter:blur(4px)}
 <header class="top" id="topbar"><div class="in">
   <a href="#top" aria-label="Relook home"><img class="logo" src="relook-logo-sm.png" alt="Relook" width="113" height="24"></a>
   <nav class="nav" id="nav" aria-label="Main">
-    <a href="#how">How It Works</a><a href="#homeowners">For Homeowners</a><a href="/agents/">For Agents</a><a href="#care">Home Care</a><a href="#about">About</a>
+    <a href="#how">How It Works</a><a href="#homeowners">For Homeowners</a><a href="/assess/">Check Your Home</a><a href="/agents/">For Agents</a><a href="#care">Home Care</a><a href="#about">About</a>
   </nav>
   <button class="btn pri" type="button" data-start>Free Checkup</button>
   <button class="menu" type="button" id="menuBtn" aria-label="Open menu" aria-expanded="false" aria-controls="nav"><svg viewBox="0 0 24 24"><path d="M4 8h16M4 16h16"/></svg></button>
@@ -401,7 +401,7 @@ dialog::backdrop{background:rgba(18,20,18,.5);backdrop-filter:blur(4px)}
       <h1 class="rv">Dropped or priced out by your insurer? <span>Let's fix that.</span></h1>
       <div class="rv">
         <p class="lede">Whether you got a nonrenewal notice or a renewal bill that jumped, we fix what Utah insurers flag, prove it, and find you better coverage.</p>
-        <div class="acts"><button class="btn pri" type="button" data-start>Free coverage checkup <svg class="ar" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button><a class="btn sec" href="#how">How It Works</a></div>
+        <div class="acts"><button class="btn pri" type="button" data-start>Free coverage checkup <svg class="ar" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button><a class="btn sec" href="/assess/">Check your home</a><a class="btn sec" href="#how">How It Works</a></div>
       </div>
     </div>
     <div class="hmedia rv">
