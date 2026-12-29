@@ -273,7 +273,7 @@ svg.ic .r{stroke:var(--red)}svg.ic .rf{stroke:var(--red);fill:var(--soft)}svg.ic
 <form name="assessment" method="POST" data-netlify="true" netlify-honeypot="bot-field" hidden>
   <input type="hidden" name="form-name" value="assessment">
   <input name="bot-field">
-  <input name="name"><input type="tel" name="phone"><input type="email" name="email">
+  <input name="name"><input type="tel" name="phone"><input type="email" name="email"><input type="hidden" name="policy_end">
   <input name="best_time"><textarea name="notes"></textarea>
   <input type="hidden" name="address"><input type="hidden" name="insurer"><input type="hidden" name="what_happened">
   <input type="hidden" name="zone_result"><textarea name="findings_summary"></textarea>
@@ -622,9 +622,16 @@ const reportHTML = (r, live) => `<div class="rep">
 </div>`;
 const longDate = d => new Date(d).toLocaleDateString("en-US", { timeZone: TZ, year: "numeric", month: "long", day: "numeric" });
 const today = () => longDate(S.created || Date.now());
+/* ---------- policy end date: "2027-01-15", "unsure" or empty ---------- */
+const URGENT_DAYS = 30; // this many days left or fewer: suggest calling instead of waiting
+const endDate = () => /^\d{4}-\d\d-\d\d$/.test(S.home.ends || "") ? S.home.ends : "";
+const daysLeft = () => endDate() ? Math.round((Date.parse(endDate()) - Date.parse(new Date().toLocaleDateString("en-CA", { timeZone: TZ }))) / 86400000) : null;
+const endText = () => new Date(endDate() + "T12:00:00Z").toLocaleDateString("en-US", { timeZone: "UTC", year: "numeric", month: "long", day: "numeric" });
+const endLine = () => { const n = daysLeft(), d = Math.abs(n); if (n === null) return "";
+  return `Policy ${n < 0 ? "ended" : "ends"} ${endText()} (${n === 0 ? "today" : `${d} ${d === 1 ? "day" : "days"} ${n < 0 ? "ago" : "left"}`})`; };
 // Filled in ahead of time so the photos are ready when the print window opens.
 const fillPrint = () => { const h = S.home; $("print").innerHTML = `<div class="ph"><div><strong>Relook</strong><p>Home wildfire self-check</p></div><p style="text-align:right">${today()}<br>801-362-4928</p></div>
-  <p style="margin-bottom:16px"><b>${esc(fullAddress())}</b><br>Insurer: ${esc(h.insurer)} · ${esc(h.happened)}</p>${reportHTML(buildReport())}
+  <p style="margin-bottom:16px"><b>${esc(fullAddress())}</b><br>Insurer: ${esc(h.insurer)} · ${esc(h.happened)}${endDate() ? `<br>Policy end date: ${endText()}` : ""}</p>${reportHTML(buildReport())}
   ${photos.letter ? `<div class="lt" style="margin-top:18px"><h2 style="margin-bottom:8px">Letter from the insurer</h2><img src="${esc(photos.letter)}" alt="Insurer's letter"></div>` : ""}
   <p class="pf">Relook · 801-362-4928 · donavan@relookrisk.com · relookrisk.com</p>`; };
 /* ---------- proof pack for the agent and underwriter ---------- */
@@ -632,7 +639,7 @@ const fillProof = () => { const h = S.home, r = buildReport(), row = (t, v) => v
   const zone = (zoneNow() || {}).status, tone = { "Needs work": "need", OK: "good", "Work completed": "good" }, wide = r.worked.length > 0;
   const last = r.worked.map(x => x.work.doneAt).sort().at(-1);
   $("proof").innerHTML = `<div class="pt"><div><strong>Relook</strong><h1>Wildfire self-assessment proof pack</h1></div>
-    <dl>${row("Homeowner", (S.contact.name || "").trim())}${row("Address", fullAddress())}${row("Insurer", h.insurer)}${row("Date", today())}${row("Referred by", referredBy())}${row("Latest work", last && longDate(last))}</dl></div>
+    <dl>${row("Homeowner", (S.contact.name || "").trim())}${row("Address", fullAddress())}${row("Insurer", h.insurer)}${row("Policy ends", endDate() && endText())}${row("Date", today())}${row("Referred by", referredBy())}${row("Latest work", last && longDate(last))}</dl></div>
     <p class="badge${zone === "in" ? " in" : ""}">${{ in: "This home is inside Utah's high-risk wildfire zone", out: "This home is outside Utah's high-risk wildfire zone" }[zone] || "Utah's wildfire zone map was not checked for this address"}</p>
     ${wide ? `<p style="margin-bottom:10px"><strong>${workLine(r)}</strong></p>` : ""}
     <table${wide ? ' class="wide"' : ""}><colgroup>${(wide ? [13, 22, 14, 14, 14, 23] : [12, 28, 16, 16, 15, 13]).map(w => `<col style="width:${w}%">`).join("")}</colgroup>
@@ -755,6 +762,8 @@ const VIEW = {
     `<div class="two">${field("home", "city", "City", 'autocomplete="address-level2" autocapitalize="words"')}${field("home", "zip", "ZIP", 'autocomplete="postal-code" inputmode="numeric" maxlength="5"')}</div>` +
     `<p class="mut small" style="margin-top:-8px">We use your address to check the state's wildfire map.</p>` +
     select("home", "insurer", "Your home insurer", RELOOK.insurers) +
+    `<div style="display:grid;gap:4px"><label class="f"><span>When does your policy end? <span class="mut">(optional)</span></span><input type="date" id="ends" data-g="home" name="ends" value="${endDate()}"></label><p class="mut small">It's usually on your insurer's letter.</p>
+      <label style="display:flex;align-items:center;gap:10px;min-height:44px"><input type="checkbox" id="endsUnsure" data-e="1" style="width:24px;height:24px;margin:0;accent-color:var(--red)"${S.home.ends === "unsure" ? " checked" : ""}>I'm not sure</label></div>` +
     `<fieldset><legend>What happened?</legend><div class="opts">${RELOOK.whatHappened.map(o => `<label class="opt"><input type="radio" data-g="home" name="happened" value="${esc(o)}"${S.home.happened === o ? " checked" : ""}>${esc(o)}</label>`).join("")}</div></fieldset>` +
     `<div><h3>Photo of your insurer's letter or inspection list <span class="mut" style="font-weight:500">(optional)</span></h3><div data-photo="letter" style="margin-top:10px">${letterHTML()}</div></div>` + ERR,
   zone: () => H1("Wildfire zone check") + `<div id="zone" role="status" style="display:grid;gap:16px">${zoneBody(zoneNow())}</div>`,
@@ -766,6 +775,7 @@ const VIEW = {
   report: () => H1("Your report") + `<p class="mut">${esc(fullAddress())}<br>${today()}</p>` + reportHTML(buildReport(), true) +
     `<div><button type="button" class="btn full" data-do="print">Download report</button><button type="button" class="btn full" style="margin-top:12px" data-do="proof">Download proof pack for your agent</button><p class="mut small" style="margin-top:8px">In the window that opens, choose "Save as PDF" or share it.</p><p class="err" id="printMsg" role="alert"></p></div>`,
   book: () => H1("Book a free assessment") + `<p class="mut">We'll go over your report with you and answer your questions.</p>` +
+    (endDate() && daysLeft() <= URGENT_DAYS ? `<section class="box"><p><strong>${endLine()}.</strong></p><p>You can still send this, but it's best not to wait for our reply. Call or text us at <a href="tel:+18013624928">801-362-4928</a>.</p></section>` : "") +
     (S.agent ? `<p class="box"><span>Referred by: <strong>${esc(referredBy())}</strong></span></p>` : "") +
     (wanted(buildReport()).length ? `<div class="box"><strong>You asked us to install</strong><ul style="margin:0;padding-left:20px">${wanted(buildReport()).map(d => `<li>${esc(d.title)}</li>`).join("")}</ul><p class="mut small">This is only a request. We'll go over the price with you first.</p></div>` : "") +
     field("contact", "name", "Name", 'autocomplete="name" autocapitalize="words"') + field("contact", "phone", "Phone", 'type="tel" autocomplete="tel" inputmode="tel"') +
@@ -786,7 +796,7 @@ const VIEW = {
     return H1("Add finished work") + `<p class="mut">${esc(fullAddress())}</p><p id="workCount" role="status"><strong>${workCount()}</strong></p><p class="small">Match each before photo, then mark the area completed. Homeowners and agents see an area only after you mark it completed. Allow location if your phone asks, so your photos are stamped with it.</p>
       ${need.map(card).join("")}${rest.length ? `<details><summary style="min-height:48px;padding:12px 0;font-weight:600;cursor:pointer">Other areas (${rest.length})</summary><div style="display:grid;gap:16px">${rest.map(card).join("")}</div></details>` : ""}
       <button type="button" class="btn pri full" data-do="report">See the report</button><button type="button" class="link" data-do="sign-out">Sign out on this phone</button>`; },
-  shared: () => (S.team ? `<button type="button" class="btn full" data-do="work">Add after photos</button>` : "") + H1("Home wildfire self-check") + `<p class="mut">${esc(fullAddress())}<br>${today()}<br>Insurer: ${esc(S.home.insurer)} · ${esc(S.home.happened)}</p>` +
+  shared: () => (S.team ? `<button type="button" class="btn full" data-do="work">Add after photos</button>` : "") + H1("Home wildfire self-check") + `<p class="mut">${esc(fullAddress())}<br>${today()}<br>Insurer: ${esc(S.home.insurer)} · ${esc(S.home.happened)}${endDate() ? `<br>Policy end date: ${endText()}` : ""}</p>` +
     (S.missing > 0 ? `<p class="box small">${S.missing} ${S.missing === 1 ? "photo hasn't" : "photos haven't"} arrived yet. Check back soon.</p>` : "") + reportHTML(buildReport()) +
     (photos.letter ? `<h2>Letter from the insurer</h2><img src="${esc(photos.letter)}" alt="Insurer's letter" style="width:100%;border-radius:12px">` : "") +
     `<button type="button" class="btn pri full" data-do="print">Download report</button><button type="button" class="btn full" data-do="proof">Download proof pack</button><p class="err" id="printMsg" role="alert"></p>
@@ -839,6 +849,7 @@ const CHECK = {
     if (blank("street")) return fail("Please add your street address.", "street");
     if (blank("city")) return fail("Please add your city.", "city");
     if (!/^\d{5}$/.test((h.zip || "").trim())) return fail("Please add your 5-digit ZIP.", "zip");
+    if ($("ends").validity.badInput || endDate() && Math.abs(daysLeft()) > 730) return fail("Please check the date your policy ends, or tap \"I'm not sure\".", "ends");
     if (!h.insurer) return fail("Please choose your insurer. \"Not sure\" is fine.", "insurer");
     if (!h.happened) return fail("Please tell us what happened.", "happened");
     return true; },
@@ -860,7 +871,7 @@ const submit = async () => {
   const stuck = msg => { b.disabled = false; b.textContent = NEXT.book; return fail(msg + ". Please check your connection and try again."); };
   if (S.share && hasPhotos()) { try { await createReport(); } catch { if (S.report) return stuck("We couldn't update your report"); S.shareFailed = true; } }
   else if (S.report) { stopped = true; try { await deleteReport(); } catch { return stuck("We couldn't remove the photos you sent earlier"); } }
-  const data = { "form-name": "assessment", "bot-field": hp, name: c.name.trim(), phone: c.phone || "", email: (c.email || "").trim(), best_time: c.best_time || "", notes: c.notes || "",
+  const data = { "form-name": "assessment", "bot-field": hp, name: c.name.trim(), phone: c.phone || "", email: (c.email || "").trim(), policy_end: endLine() || (S.home.ends === "unsure" ? "Not sure" : "Not given"), best_time: c.best_time || "", notes: c.notes || "",
     address: fullAddress(), insurer: S.home.insurer, what_happened: S.home.happened, zone_result: z ? ZONE[z.status] : "Not checked",
     findings_summary: [...r.groups.flatMap(g => [`${g.name.toUpperCase()} (${g.total})`, ...g.list.map(f => `${f.priority}: ${f.title} (${range(f.low, f.high)}). Reported: ${f.seen.join("; ")}.`)]), ...(r.list.length ? [] : ["No findings."]),
       ...(r.gaps.length ? ["Areas to finish: " + r.gaps.map(x => `${x.p.title} (${x.gap})`).join("; ") + "."] : []),
@@ -884,6 +895,8 @@ $("app").addEventListener("submit", e => { e.preventDefault(); if (VIEWING) retu
   go(s.n === "report" && S.submitted ? at("done") : S.i + 1); });
 $("app").addEventListener("input", e => { const t = e.target;
   if (t.dataset.note) { workOf(t.dataset.note).note = t.value; return; }
+  if (t.dataset.e) { S.home.ends = t.checked ? "unsure" : ""; if (t.checked) $("ends").value = ""; $("ends").removeAttribute("aria-invalid"); S.submitted = false; save(); return; }
+  if (t.id === "ends") $("endsUnsure").checked = false;
   if (t.dataset.n) { S.none[t.dataset.n] = t.checked; S.submitted = false; save(); show(S.i, false); return; }
   if (t.dataset.w) { S.installs = S.installs.filter(id => id !== t.dataset.w).concat(t.checked ? t.dataset.w : []); S.submitted = false; save(); return; }
   if (t.dataset.x) { S.extras = (S.extras || []).filter(id => id !== t.dataset.x).concat(t.checked ? t.dataset.x : []); S.submitted = false; save(); return; }
