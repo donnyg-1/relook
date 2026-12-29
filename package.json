@@ -1,0 +1,9 @@
+{
+  "name": "relook-site",
+  "private": true,
+  "description": "Only used by the functions in netlify/functions. The pages themselves need no build.",
+  "type": "module",
+  "dependencies": {
+    "@netlify/blobs": "^11.1.15"
+  }
+}
