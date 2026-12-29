@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TEST: Get your client link | Relook</title>
+<meta name="description" content="For insurance agents: make a link to Relook's free wildfire self-check to send to your clients.">
+<meta name="robots" content="noindex">
+<link rel="icon" href="../favicon.ico" sizes="any"><link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<meta name="theme-color" content="#FBFAF7">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@600;700&display=swap">
+<style>
+:root{--ink:#161616;--red:#D9000E;--mut:#3A4250;--edge:#8A8D93;--line:#DEDBD3;color-scheme:light}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:#FBFAF7;color:var(--ink);font:17px/1.5 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased}
+main,header{max-width:600px;margin:0 auto;padding:18px 20px}main{display:grid;gap:18px;padding-bottom:40px}
+header a{display:inline-flex;align-items:center;min-height:44px}
+h1,h2{font-family:"Space Grotesk",Inter,sans-serif;line-height:1.15;letter-spacing:-.02em;margin:0}h1{font-size:32px}h2{font-size:21px}
+p{margin:0}.mut{color:var(--mut)}a{color:var(--red)}form,section{display:grid;gap:16px}
+label{display:grid;gap:6px;font-weight:500;font-size:16px}
+input{appearance:none;width:100%;min-height:52px;padding:12px 14px;border:1.5px solid var(--edge);border-radius:12px;background:#fff;color:var(--ink);font:17px Inter,system-ui,sans-serif}
+.btn{display:flex;align-items:center;justify-content:center;min-height:54px;padding:12px 20px;border-radius:12px;border:1.5px solid var(--edge);background:#fff;color:var(--ink);font:600 17px/1.2 Inter,system-ui,sans-serif;cursor:pointer;text-decoration:none}
+.pri{background:var(--red);border-color:var(--red);color:#fff}
+section{border:1px solid var(--line);border-radius:16px;background:#fff;padding:18px}
+#link{overflow-wrap:anywhere;font-weight:500}.err{color:#B5000C;font-weight:500}
+:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+</style>
+</head>
+<body>
+<p id="testBar" style="margin:0;padding:calc(8px + env(safe-area-inset-top)) 16px 8px;background:#161616;color:#fff;font:600 14px/1.4 Inter,sans-serif;text-align:center">Test version. Nothing you enter is sent to Relook.</p>
+<style>@media print{#testBar{display:none!important}}</style>
+<header><a href="../" aria-label="Relook test home"><img src="../relook-logo-sm.png" alt="Relook" width="104" height="22"></a></header>
+<main>
+  <h1>Get your client link</h1>
+  <p class="mut">Clients who open your link get a free wildfire check they do on their phone. Your name comes with it, so we know who sent them.</p>
+  <form id="f" novalidate>
+    <label>Your name<input id="name" autocomplete="name" autocapitalize="words" maxlength="80"></label>
+    <label>Agency<input id="agency" autocomplete="organization" autocapitalize="words" maxlength="80"></label>
+    <p class="err" id="err" role="alert" hidden></p>
+    <button class="btn pri" type="submit">Get my link</button>
+  </form>
+  <section id="out" hidden>
+    <h2 id="outT" tabindex="-1">Your link</h2>
+    <a id="link" target="_blank" rel="noopener"></a>
+    <button class="btn pri" type="button" id="copy">Copy link</button>
+    <a class="btn" id="sms">Text this link</a>
+    <p class="mut" id="msg" role="status"></p>
+  </section>
+  <p class="mut">Questions? Call or text <a href="tel:+18013624928">801-362-4928</a>.</p>
+</main>
+<script>
+{
+const $ = id => document.getElementById(id);
+$("f").addEventListener("submit", e => {
+  e.preventDefault();
+  const name = $("name").value.trim(), agency = $("agency").value.trim(), missing = !name ? "name" : !agency ? "agency" : "";
+  $("err").hidden = !missing;
+  if (missing) { $("err").textContent = missing === "name" ? "Please add your name." : "Please add your agency."; $(missing).focus(); $("out").hidden = true; return; }
+  // Also encode ' ( ) ! *, which can cut a link short in some text message apps
+  const enc = t => encodeURIComponent(t).replace(/['()!*]/g, c => "%" + c.charCodeAt(0).toString(16).toUpperCase());
+  const link = `${new URL("../", location.href).href.split(/[?#]/)[0]}?agent=${enc(name)}&agency=${enc(agency)}`;
+  $("link").textContent = $("link").href = link;
+  // "?&body=" is the form that both iPhone and Android accept
+  $("sms").href = "sms:?&body=" + encodeURIComponent("Here's a quick free wildfire check for your home from Relook: " + link);
+  $("msg").textContent = ""; $("out").hidden = false; $("outT").focus();
+});
+// A changed name makes the link above out of date
+$("f").addEventListener("input", () => { $("out").hidden = true; });
+$("copy").addEventListener("click", async () => {
+  try { await navigator.clipboard.writeText($("link").href); $("msg").textContent = "Link copied."; }
+  catch { getSelection().selectAllChildren($("link")); $("msg").textContent = "Press and hold the link to copy it."; }
+});
+}
+</script>
+</body>
+</html>
