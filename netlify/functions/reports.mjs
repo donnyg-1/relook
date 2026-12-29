@@ -38,6 +38,7 @@ const entries = v => (v && typeof v === "object" ? Object.entries(v) : []).filte
 // Keep only the fields we expect, in the shape we expect.
 const clean = b => ({
   home: { street: text(b.home?.street, 120), city: text(b.home?.city, 60), zip: text(b.home?.zip, 10), insurer: text(b.home?.insurer, 60), happened: text(b.home?.happened, 60), ends: /^\d{4}-\d\d-\d\d$/.test(b.home?.ends) ? b.home.ends : "" },
+  pin: b.pin && Number.isFinite(b.pin.lat) && Number.isFinite(b.pin.lng) && Math.abs(b.pin.lat) <= 90 && Math.abs(b.pin.lng) <= 180 ? { lat: b.pin.lat, lng: b.pin.lng, moved: Number.isInteger(b.pin.moved) && b.pin.moved > 0 && b.pin.moved < 1e7 ? b.pin.moved : 0 } : null,
   zone: ["in", "out", "error", "notfound"].includes(b.zone) ? b.zone : null,
   answers: Object.fromEntries(entries(b.answers).map(([p, a]) => [p, Object.fromEntries(entries(a).filter(([, v]) => v === "yes" || v === "no"))])),
   extras: Array.isArray(b.extras) ? b.extras.filter(x => typeof x === "string" && NAME.test(x)).slice(0, 20) : null,

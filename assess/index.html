@@ -45,6 +45,8 @@ const RELOOK = {
 
   // A photo taken farther than this from the address is marked "Location doesn't match address".
   matchMeters: 250,
+  // On the map step, ask the homeowner to check the address if they move the pin farther than this
+  pinWarnMeters: 500,
 
   // PHOTO STEPS, one screen each, in this order.
   //   slots:   names of the photos to take. All of them are required.
@@ -189,6 +191,7 @@ svg.ic .r{stroke:var(--red)}svg.ic .rf{stroke:var(--red);fill:var(--soft)}svg.ic
 .badge.in{background:var(--red);color:#fff}
 .load{display:flex;gap:14px;align-items:center;padding:18px;border:1px solid var(--line);border-radius:14px;background:#fff}
 .spin{flex:none;width:26px;height:26px;border-radius:50%;border:3px solid var(--gray);border-top-color:var(--red);animation:s .9s linear infinite}@keyframes s{to{transform:rotate(1turn)}}
+.map{height:max(260px,calc(100vh - 350px));height:max(260px,calc(100dvh - 350px));max-height:560px;border:1px solid var(--line);border-radius:16px;overflow:hidden;background:var(--gray)}.map>div{height:100%}
 .box{border:1px solid var(--line);border-radius:14px;background:#fff;padding:16px 18px;display:grid;gap:8px}
 /* report: the same markup is used on screen and in print */
 .rep{display:grid;gap:18px}
@@ -276,7 +279,7 @@ svg.ic .r{stroke:var(--red)}svg.ic .rf{stroke:var(--red);fill:var(--soft)}svg.ic
   <input name="name"><input type="tel" name="phone"><input type="email" name="email"><input type="hidden" name="policy_end">
   <input name="best_time"><textarea name="notes"></textarea>
   <input type="hidden" name="address"><input type="hidden" name="insurer"><input type="hidden" name="what_happened">
-  <input type="hidden" name="zone_result"><textarea name="findings_summary"></textarea>
+  <input type="hidden" name="map_pin"><input type="hidden" name="zone_result"><textarea name="findings_summary"></textarea>
   <textarea name="discounts"></textarea><input type="hidden" name="install_requests">
   <input type="hidden" name="estimate_range"><input type="hidden" name="referred_by"><input type="hidden" name="agency">
   <input type="hidden" name="report_link">
@@ -303,14 +306,14 @@ const range = (a, b) => `${money(a)}-${money(b)}`;
 
 /* ---------- screens ---------- */
 const P = RELOOK.prompts;
-const SCREENS = [{ n: "welcome", step: 1 }, { n: "home", step: 2 }, { n: "zone", step: 3 },
+const SCREENS = [{ n: "welcome", step: 1 }, { n: "home", step: 2 }, { n: "pin", step: 2 }, { n: "zone", step: 3 },
   ...P.map((p, k) => ({ n: "photo", step: 4, k })), { n: "extras", step: 5 }, { n: "report", step: 6 }, { n: "book", step: 7 }, { n: "done", step: 8 }];
 const STEPS = 8;
 const at = n => SCREENS.findIndex(s => s.n === n);
 
 /* ---------- saved progress ---------- */
 const KEY = "relook-assess", PKEY = "relook-assess-photo-";
-const fresh = () => ({ place: null, work: {}, i: 0, home: {}, zone: null, answers: {}, extras: null, installs: [], meta: {}, none: {}, loc: "", contact: {}, agent: "", agency: "", submitted: false, share: false, shareLetter: false, report: null });
+const fresh = () => ({ place: null, pin: null, work: {}, i: 0, home: {}, zone: null, answers: {}, extras: null, installs: [], meta: {}, none: {}, loc: "", contact: {}, agent: "", agency: "", submitted: false, share: false, shareLetter: false, report: null });
 let S = fresh(), photos = {};
 // Opened from a shared report link (/assess/#r=...): show that report and leave this phone's own answers alone.
 const VIEWING = (/^#r=([\w-]+)$/.exec(location.hash) || [])[1];
@@ -454,7 +457,7 @@ const geocode = async (address, magicKey) => {
 };
 // place: coordinates saved from a picked suggestion. Without them, the typed address is looked up first.
 const lookUpZone = async (address, place) => {
-  const c = place ? { at: [place.lng, place.lat] } : await geocode(address);
+  const c = place ? { at: [place.lng, place.lat], matched: place.matched } : await geocode(address);
   if (!c) return { status: "notfound" };
   const q = await getJSON("https://services.arcgis.com/ZzrwjTRez6FJiOq4/arcgis/rest/services/Utah_High_Risk_WUI_Properties/FeatureServer/1/query?geometry=" + c.at.join(",") + "&geometryType=esriGeometryPoint&inSR=4326&spatialRel=esriSpatialRelIntersects&returnCountOnly=true&f=json").catch(() => ({}));
   return { ...c, status: typeof q.count !== "number" ? "error" : q.count > 0 ? "in" : "out" };
@@ -473,10 +476,10 @@ const zoneBody = z => !z ? `<div class="load"><span class="spin"></span><span>Ch
     out: `<p>Next, we'll look at the things insurers often flag.</p>`,
     error: `<p>That's okay. You can keep going, and we'll check it for you later.</p><button type="button" class="btn" data-do="recheck">Try again</button>`,
     notfound: `<p>Check the address for typos, or keep going and we'll look it up for you later.</p><button type="button" class="btn" data-do="fix-address">Fix the address</button>`
-  })[z.status] + `<p class="mut small">Address checked: ${esc(z.matched || z.address)}</p>`;
+  })[z.status] + `<p class="mut small">Address checked: ${esc(z.matched || z.address)}${pinNow() ? ", at the spot you confirmed on the map" : ""}</p>`;
 const runZone = async () => {
   const address = fullAddress(); let z;
-  try { z = await lookUpZone(address, placeNow()); } catch { z = { status: "error" }; }
+  try { z = await lookUpZone(address, pinNow() || placeNow()); } catch { z = { status: "error" }; }
   if (address !== fullAddress()) return;
   S.zone = { ...z, address }; save();
   if (SCREENS[S.i].n === "zone") $("zone").innerHTML = zoneBody(S.zone);
@@ -543,11 +546,50 @@ $("app").addEventListener("keydown", e => { if (e.target.id !== "street" || !hit
   e.target.setAttribute("aria-activedescendant", "sug" + active); });
 
 /* Google suggestions. The plain field stays until Google is ready and comes back if Google stops working. */
+/* ---------- confirm the home on a map ---------- */
+// S.pin: the spot the homeowner confirmed, where the pin started, and how far they moved it (in meters)
+const pinNow = () => S.pin && S.pin.key === tidy(fullAddress()) ? S.pin : null;
+const far = m => m * 3.281 < 1000 ? `${Math.max(10, Math.round(m * 3.281 / 10) * 10)} ft` : `${(m / 1609.34).toFixed(1)} miles`;
+const pinText = () => { const x = pinNow(); return !x ? "" : x.moved ? `Moved about ${far(x.moved)} by homeowner` : "Confirmed by homeowner"; };
+const PIN = "data:image/svg+xml," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="48" height="60" viewBox="0 0 48 60"><path d="M24 57C24 57 43 36 43 22A19 19 0 0 0 5 22C5 36 24 57 24 57Z" fill="#D9000E" stroke="#fff" stroke-width="3"/><circle cx="24" cy="22" r="7.5" fill="#fff"/></svg>`);
+let mapReady, mapOk, mapNo; mapReady = new Promise((ok, no) => { mapOk = ok; mapNo = no; }); mapReady.catch(() => {});
+let mapBroken = !GOOGLE_MAPS_API_KEY, home3 = null, draft = null; // home3: the one map, reused if they come back. draft: the pin before it's confirmed
+const noMap = () => { mapBroken = true; mapNo(); if (SCREENS[S.i].n === "pin") leavePin(); };
+// Without a map this step is left out: on to the zone check, or back to the address if they were going back
+let cameBack = false;
+const leavePin = () => { const i = at(cameBack ? "home" : "zone"); history.replaceState({ i, depth: depth() }, ""); show(i); };
+const drawPin = () => { const moving = draft.moving; $("pinH").textContent = moving ? "Move the pin to your home" : "Is the pin on your home?";
+  $("pinTip").textContent = moving ? "Drag the red pin, or tap your house on the map." : fullAddress();
+  $("pinUndo").hidden = !moving; $("pinNo").hidden = moving; $("next").textContent = moving ? "This is my home" : "Yes"; $("next").disabled = $("pinNo").disabled = false; home3.pin.setDraggable(moving); };
+const movePin = ll => { draft.lat = ll.lat(); draft.lng = ll.lng(); draft.warned = false; $("err").hidden = true; };
+const openPin = async () => { const address = fullAddress(), key = tidy(address), here = () => SCREENS[S.i].n === "pin" && key === tidy(fullAddress()) && !!$("map");
+  if (mapBroken) return leavePin();
+  loadGoogle(); draft = null;
+  try {
+    const slow = new Promise((_, no) => setTimeout(no, 12000));
+    const [, spot] = await Promise.race([Promise.all([mapReady, pinNow() || placeNow() || geocode(address).then(c => c && { lat: c.at[1], lng: c.at[0], matched: c.matched })]), slow]);
+    if (!here()) return;
+    if (!spot) return leavePin();
+    const c = { lat: spot.lat, lng: spot.lng }; draft = { ...c, from: spot.from || [spot.lat, spot.lng], matched: spot.matched, key, moving: false };
+    if (!home3) { const el = document.createElement("div"), { Map, MaxZoomService } = google.maps;
+      const map = new Map(el, { center: c, zoom: 19, mapTypeId: "hybrid", tilt: 0, disableDefaultUI: true, zoomControl: true, gestureHandling: "greedy", clickableIcons: false });
+      const pin = new google.maps.Marker({ map, position: c, title: "Your home", icon: { url: PIN, scaledSize: new google.maps.Size(48, 60), anchor: new google.maps.Point(24, 57) } });
+      pin.addListener("dragend", e => movePin(e.latLng)); map.addListener("click", e => { if (draft && draft.moving) { pin.setPosition(e.latLng); movePin(e.latLng); } });
+      home3 = { el, map, pin, zoom: new MaxZoomService() }; }
+    $("map").replaceChildren(home3.el); home3.map.setCenter(c); home3.map.setZoom(19); home3.pin.setPosition(c); drawPin();
+    home3.zoom.getMaxZoomAtLatLng(c).then(z => { if (z.zoom < home3.map.getZoom()) home3.map.setZoom(z.zoom); }).catch(() => {}); // some rural areas have no close-up picture
+  } catch { if (here()) leavePin(); } };
+const confirmPin = () => { const { lat, lng, from, matched, key } = draft, d = meters(lat, lng, ...from), moved = d < 3 ? 0 : Math.round(d);
+  if (moved > RELOOK.pinWarnMeters && draft.moving && !draft.warned) { draft.warned = true;
+    $("err").innerHTML = `That's about ${far(moved)} from the address you entered. If the address is wrong, <button type="button" class="link" style="padding:0;min-height:0;color:inherit;font:inherit" data-do="fix-address">fix it here</button>. If the pin is right, tap "This is my home" again.`; $("err").hidden = false; $("err").scrollIntoView({ block: "center" }); return false; }
+  const was = pinNow(); if (!was || was.lat !== lat || was.lng !== lng) { S.zone = null; S.submitted = false; }
+  S.pin = { lat, lng, from, matched, key, moved }; save(); return true; };
+
 let Google = null, googleAsked = false, googleOff = !GOOGLE_MAPS_API_KEY;
 const loadGoogle = () => { if (googleAsked || googleOff) return; googleAsked = true;
-  window.gm_authFailure = dropGoogle;
-  window.relookGoogleReady = async () => { try { Google = (await google.maps.importLibrary("places")).PlaceAutocompleteElement; if (!Google) throw 0; mountStreet(); } catch { dropGoogle(); } };
-  const el = document.createElement("script"); el.async = true; el.onerror = dropGoogle;
+  window.gm_authFailure = () => { noMap(); dropGoogle(); };
+  window.relookGoogleReady = async () => { Promise.all([google.maps.importLibrary("maps"), google.maps.importLibrary("marker")]).then(mapOk, noMap); try { Google = (await google.maps.importLibrary("places")).PlaceAutocompleteElement; if (!Google) throw 0; mountStreet(); } catch { dropGoogle(); } };
+  const el = document.createElement("script"); el.async = true; el.onerror = () => { noMap(); dropGoogle(); };
   el.src = "https://maps.googleapis.com/maps/api/js?key=" + encodeURIComponent(GOOGLE_MAPS_API_KEY) + "&v=weekly&loading=async&libraries=places&callback=relookGoogleReady"; document.head.append(el); };
 const googleBox = () => document.querySelector("#streetBox gmp-place-autocomplete");
 const dropGoogle = () => { if (googleOff) return; googleOff = true; const g = googleBox(); if (!g) return;
@@ -641,7 +683,7 @@ const fillProof = () => { const h = S.home, r = buildReport(), row = (t, v) => v
   const zone = (zoneNow() || {}).status, tone = { "Needs work": "need", OK: "good", "Work completed": "good" }, wide = r.worked.length > 0;
   const last = r.worked.map(x => x.work.doneAt).sort().at(-1);
   $("proof").innerHTML = `<div class="pt"><div><strong>Relook</strong><h1>Wildfire self-assessment proof pack</h1></div>
-    <dl>${row("Homeowner", (S.contact.name || "").trim())}${row("Address", fullAddress())}${row("Insurer", h.insurer)}${row("Policy ends", endDate() && endText())}${row("Date", today())}${row("Referred by", referredBy())}${row("Latest work", last && longDate(last))}</dl></div>
+    <dl>${row("Homeowner", (S.contact.name || "").trim())}${row("Address", fullAddress())}${row("Map pin", pinText())}${row("Insurer", h.insurer)}${row("Policy ends", endDate() && endText())}${row("Date", today())}${row("Referred by", referredBy())}${row("Latest work", last && longDate(last))}</dl></div>
     <p class="badge${zone === "in" ? " in" : ""}">${{ in: "This home is inside Utah's high-risk wildfire zone", out: "This home is outside Utah's high-risk wildfire zone" }[zone] || "Utah's wildfire zone map was not checked for this address"}</p>
     ${wide ? `<p style="margin-bottom:10px"><strong>${workLine(r)}</strong></p>` : ""}
     <table${wide ? ' class="wide"' : ""}><colgroup>${(wide ? [13, 22, 14, 14, 14, 23] : [12, 28, 16, 16, 15, 13]).map(w => `<col style="width:${w}%">`).join("")}</colgroup>
@@ -669,7 +711,7 @@ const onlyLetter = () => Object.keys(photos).join() === "letter";
 const shareIds = () => photoIds.filter(id => photos[id] && (id !== "letter" || S.shareLetter || onlyLetter()));
 // Creates the report, or updates the one this phone already made, so its link never changes.
 const createReport = async () => {
-  const z = zoneNow(), body = { home: S.home, zone: z && z.status, answers: S.answers, extras: S.extras, photos: shareIds(), none: Object.keys(S.none).filter(k => S.none[k]), info: Object.fromEntries(shareIds().filter(id => S.meta[id]).map(id => [id, { at: S.meta[id].at, loc: locOf(id) }])), prices: Object.fromEntries(buildReport().list.map(f => [f.id, [f.low, f.high]])) };
+  const z = zoneNow(), body = { home: S.home, pin: pinNow() && { lat: pinNow().lat, lng: pinNow().lng, moved: pinNow().moved }, zone: z && z.status, answers: S.answers, extras: S.extras, photos: shareIds(), none: Object.keys(S.none).filter(k => S.none[k]), info: Object.fromEntries(shareIds().filter(id => S.meta[id]).map(id => [id, { at: S.meta[id].at, loc: locOf(id) }])), prices: Object.fromEntries(buildReport().list.map(f => [f.id, [f.low, f.high]])) };
   if (S.report) { body.id = S.report.id; body.key = S.report.key; }
   const post = () => api("", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
   // 409: Relook already added finished work to the old report, so that one stays as it is and this becomes a new one.
@@ -719,8 +761,9 @@ const signIn = async () => { const el = $("pass"), b = $("passGo"); if (!el || b
   try { const d = await api("/" + VIEWING, { headers: passHeader() }); S.work = d.work; S.team = true; try { localStorage.setItem(PASS, pass); } catch {} openWork(); }
   catch (e) { pass = ""; b.disabled = false; b.textContent = "Continue"; fail(e.status === 403 ? "That passcode isn't right." : e.status === 503 ? "The passcode isn't set up yet. Add RELOOK_PASSCODE in Netlify (12 characters or more) and redeploy." : e.status === 429 ? "Too many tries. Please wait a minute." : "We couldn't check the passcode. Please check your connection and try again.", "pass"); } };
 const openWork = () => { setPage(VIEW.work());
-  // Shared reports don't store the home's coordinates, so look them up to check the after photos against
-  if (S.zone && !S.zone.at || !S.zone) geocode(fullAddress()).then(c => { if (c) S.zone = { ...(S.zone || {}), address: fullAddress(), at: c.at }; }).catch(() => {}); };
+  // Check the after photos against the spot the homeowner confirmed. Without one, look the address up.
+  if (pinNow()) S.zone = { ...(S.zone || {}), address: fullAddress(), at: [pinNow().lng, pinNow().lat] };
+  else if (!S.zone || !S.zone.at) geocode(fullAddress()).then(c => { if (c) S.zone = { ...(S.zone || {}), address: fullAddress(), at: c.at }; }).catch(() => {}); };
 // One save at a time, always with the latest state. change() runs when its turn comes, so an earlier save can't undo it.
 const saveWork = (a, change) => workSaves = workSaves.then(async () => { const w = workOf(a), before = { ...w, photos: { ...w.photos } }; if (change) change(w);
   try { const j = await api(`/${VIEWING}/work/${a}`, { method: "PUT", headers: { ...passHeader(), "Content-Type": "application/json" }, body: JSON.stringify(w) }); w.done = j.done; w.doneAt = j.doneAt; delete workError[a]; $("foot").textContent = `This is a private link. It stops working on ${longDate(Date.now() + 365 * 86400000)}.`; return true; }
@@ -768,6 +811,9 @@ const VIEW = {
       <label style="display:flex;align-items:center;gap:10px;min-height:44px"><input type="checkbox" id="endsUnsure" data-e="1" style="width:24px;height:24px;margin:0;accent-color:var(--red)"${S.home.ends === "unsure" ? " checked" : ""}>I'm not sure</label></div>` +
     `<fieldset><legend>What happened?</legend><div class="opts">${RELOOK.whatHappened.map(o => `<label class="opt"><input type="radio" data-g="home" name="happened" value="${esc(o)}"${S.home.happened === o ? " checked" : ""}>${esc(o)}</label>`).join("")}</div></fieldset>` +
     `<div><h3>Photo of your insurer's letter or inspection list <span class="mut" style="font-weight:500">(optional)</span></h3><div data-photo="letter" style="margin-top:10px">${letterHTML()}</div></div>` + ERR,
+  pin: () => `<h1 tabindex="-1" id="pinH">Is the pin on your home?</h1><p id="pinTip" class="mut" role="status">${esc(fullAddress())}</p>
+    <div class="map" id="map"><div class="load" style="border:0;height:100%;justify-content:center"><span class="spin"></span><span>Finding your home on the map…</span></div></div>
+    <button type="button" class="link" id="pinUndo" data-do="pin-undo" hidden>Put the pin back where it was</button>` + ERR,
   zone: () => H1("Wildfire zone check") + `<div id="zone" role="status" style="display:grid;gap:16px">${zoneBody(zoneNow())}</div>`,
   photo: ({ k }) => { const p = P[k], a = S.answers[p.id] || {};
     return `<div style="display:grid;gap:8px"><p class="mut small">Area ${k + 1} of ${P.length}</p>${H1(esc(p.title))}<p class="mut">${esc(p.text)}</p></div>${k ? "" : `<div id="locBox">${locHTML()}</div>`}<div data-photo="${p.id}">${areaHTML(p)}</div>` + (S.none[p.id] ? "" :
@@ -810,7 +856,8 @@ const showShared = async () => {
   try {
     const d = await openReport();
     S = { ...fresh(), home: d.home, answers: d.answers, extras: d.extras || null, meta: d.info || {}, none: Object.fromEntries((d.none || []).map(k => [k, true])), prices: d.prices, created: d.created, work: d.work || {}, team: d.team, missing: d.expected - d.photos.length };
-    if (d.zone) S.zone = { status: d.zone, address: fullAddress() };
+    if (d.pin) S.pin = { ...d.pin, key: tidy(fullAddress()) };
+    if (d.zone) S.zone = { status: d.zone, address: fullAddress(), ...(d.pin ? { at: [d.pin.lng, d.pin.lat] } : {}) };
     d.photos.forEach(id => { photos[id] = `/api/reports/${VIEWING}/photos/${id}`; });
     $("main").innerHTML = VIEW.shared(); fillPrints();
     $("foot").textContent = `This is a private link. It stops working on ${longDate(d.expires)}.`;
@@ -819,7 +866,7 @@ const showShared = async () => {
       : H1("We couldn't open the report") + `<p>Please check your connection and try again.</p><button type="button" class="btn" data-do="reload">Try again</button>`;
   }
 };
-const NEXT = { welcome: "Start", report: "Book a free assessment", book: "Send request" };
+const NEXT = { welcome: "Start", pin: "Yes", report: "Book a free assessment", book: "Send request" };
 
 const show = (i, focus = true) => {
   if (i > at("home") && !S.home.happened) i = 0; // e.g. phone back button after "Start over"
@@ -829,9 +876,10 @@ const show = (i, focus = true) => {
   const done = s.step - 1 + (s.n === "photo" ? s.k / P.length : 0);
   $("bar").firstElementChild.style.width = Math.max(4, (done + (s.n === "done" ? 1 : 0)) / STEPS * 100) + "%"; $("bar").setAttribute("aria-valuenow", s.step);
   $("nav").hidden = s.n === "done";
-  $("nav").innerHTML = (i ? `<button type="button" class="btn" data-do="back">Back</button>` : "") + (s.n === "photo" || s.n === "extras" ? `<button type="button" class="btn" data-do="skip">${s.n === "photo" ? "Skip this area" : "Skip"}</button>` : "") + `<button type="submit" class="btn pri" id="next">${NEXT[s.n] || "Next"}</button>`;
+  $("nav").innerHTML = (i ? `<button type="button" class="btn" data-do="back">Back</button>` : "") + (s.n === "pin" ? `<button type="button" class="btn" id="pinNo" data-do="pin-move" disabled>No, move it</button>` : "") + (s.n === "photo" || s.n === "extras" ? `<button type="button" class="btn" data-do="skip">${s.n === "photo" ? "Skip this area" : "Skip"}</button>` : "") + `<button type="submit" class="btn pri" id="next">${NEXT[s.n] || "Next"}</button>`;
   if (s.n === "photo") $("next").disabled = !areaDone(P[s.k]);
   if (s.n === "welcome" || s.n === "home") { loadGoogle(); mountStreet(); }
+  if (s.n === "pin") { $("next").disabled = true; openPin(); }
   if (s.n === "zone" && (!zoneNow() || S.zone.status === "error")) { $("zone").innerHTML = zoneBody(null); runZone(); }
   if (s.n === "report" || s.n === "done") fillPrints();
   if (s.n === "done") sendPhotos(); // also picks up where it left off after a refresh
@@ -840,9 +888,9 @@ const show = (i, focus = true) => {
 
 /* ---------- moving between screens (the phone's own back button works too) ---------- */
 const depth = () => (history.state && history.state.depth) || 0;
-const go = i => { history.pushState({ i, depth: depth() + 1 }, ""); show(i); };
-const back = () => { if (depth()) history.back(); else { history.replaceState({ i: S.i - 1, depth: 0 }, ""); show(S.i - 1); } };
-addEventListener("popstate", e => { if (!VIEWING && e.state && SCREENS[e.state.i]) show(S.submitted && SCREENS[e.state.i].n === "book" ? at("done") : e.state.i); });
+const go = i => { cameBack = false; history.pushState({ i, depth: depth() + 1 }, ""); show(i); };
+const back = () => { if (depth()) history.back(); else { cameBack = true; history.replaceState({ i: S.i - 1, depth: 0 }, ""); show(S.i - 1); } };
+addEventListener("popstate", e => { if (VIEWING || !e.state || !SCREENS[e.state.i]) return; cameBack = e.state.i < S.i; show(S.submitted && SCREENS[e.state.i].n === "book" ? at("done") : e.state.i); });
 
 const fail = (msg, name) => { $("err").textContent = msg; $("err").hidden = false; document.querySelectorAll("[aria-invalid]").forEach(e => e.removeAttribute("aria-invalid"));
   const el = name && document.querySelector(`#main [name="${name}"]`); if (el) { el.setAttribute("aria-invalid", "true"); el.focus(); } $("err").scrollIntoView({ block: "center" }); return false; };
@@ -855,6 +903,7 @@ const CHECK = {
     if (!h.insurer) return fail("Please choose your insurer. \"Not sure\" is fine.", "insurer");
     if (!h.happened) return fail("Please tell us what happened.", "happened");
     return true; },
+  pin: () => !!draft && confirmPin(),
   photo: ({ k }) => { if (S.none[P[k].id]) return true; const a = S.answers[P[k].id] || {}, q = P[k].questions.find(q => !a[q.id]);
     return q ? fail("Please answer yes or no, or tap Skip this area.", q.id) : true; },
   book: () => { const c = S.contact, phone = (c.phone || "").replace(/\D/g, ""), email = (c.email || "").trim();
@@ -874,7 +923,7 @@ const submit = async () => {
   if (S.share && hasPhotos()) { try { await createReport(); } catch { if (S.report) return stuck("We couldn't update your report"); S.shareFailed = true; } }
   else if (S.report) { stopped = true; try { await deleteReport(); } catch { return stuck("We couldn't remove the photos you sent earlier"); } }
   const data = { "form-name": "assessment", "bot-field": hp, name: c.name.trim(), phone: c.phone || "", email: (c.email || "").trim(), policy_end: endLine() || (S.home.ends === "unsure" ? "Not sure" : "Not given"), best_time: c.best_time || "", notes: c.notes || "",
-    address: fullAddress(), insurer: S.home.insurer, what_happened: S.home.happened, zone_result: z ? ZONE[z.status] : "Not checked",
+    address: fullAddress(), insurer: S.home.insurer, what_happened: S.home.happened, map_pin: pinNow() ? `${pinText()}. https://maps.google.com/?q=${pinNow().lat.toFixed(6)},${pinNow().lng.toFixed(6)}` : "Not confirmed on the map", zone_result: z ? ZONE[z.status] : "Not checked",
     findings_summary: [...r.groups.flatMap(g => [`${g.name.toUpperCase()} (${g.total})`, ...g.list.map(f => `${f.priority}: ${f.title} (${range(f.low, f.high)}). Reported: ${f.seen.join("; ")}.`)]), ...(r.list.length ? [] : ["No findings."]),
       ...(r.gaps.length ? ["Areas to finish: " + r.gaps.map(x => `${x.p.title} (${x.gap})`).join("; ") + "."] : []),
       "Photos: " + (Object.keys(LOC).map(k => [k, r.areas.flatMap(x => x.keys).filter(id => locOf(id) === k).length]).filter(([, n]) => n).map(([k, n]) => `${n} ${LOC[k].toLowerCase()}`).join(", ") || "none")].join("\n"),
@@ -911,6 +960,8 @@ $("app").addEventListener("change", e => { const t = e.target; if (t.dataset.aft
   if (t.dataset.file && t.files[0]) addPhoto(t.dataset.file, t.files[0]); });
 $("app").addEventListener("click", e => { const b = e.target.closest("[data-do]"); if (!b) return;
   ({ back, skip: () => { if (SCREENS[S.i].n === "extras") { if (S.extras) S.submitted = false; S.extras = null; } go(S.i + 1); }, "fix-address": () => go(at("home")),
+    "pin-move": () => { if (!draft) return; draft.moving = true; drawPin(); $("pinH").focus({ preventScroll: true }); },
+    "pin-undo": () => { const [lat, lng] = draft.from; Object.assign(draft, { lat, lng, moving: false }); home3.pin.setPosition({ lat, lng }); home3.map.panTo({ lat, lng }); $("err").hidden = true; drawPin(); $("pinH").focus({ preventScroll: true }); },
     recheck: () => { $("zone").innerHTML = zoneBody(null); runZone(); },
     print: () => printDoc("report"), proof: () => printDoc("proof"), remove: () => removePhoto(b.dataset.id),
     "loc-on": async () => { S.loc = ""; b.disabled = true; b.textContent = "Asking…"; await locate(); drawLoc(); }, "loc-off": () => { S.loc = "off"; save(); drawLoc(); },
