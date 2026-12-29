@@ -10,7 +10,7 @@
    Anyone can see this key, so in Google Cloud limit it to your website's
    address and to "Maps JavaScript API" and "Places API (New)".
    ===================================================================== */
-const GOOGLE_MAPS_API_KEY = "";
+const GOOGLE_MAPS_API_KEY = "AIzaSyAVzSjGku40NVBfU0r77mLIolKgRETt2zE";
 
 /* =====================================================================
    EDIT HERE: prices, findings, photo prompts and the insurer list.
@@ -507,7 +507,7 @@ const pick = async (text, details) => {
   // Stop if they picked again, edited the address or moved on in the meantime
   if (n !== pickNo || SCREENS[S.i].n !== "home" || tidy(S.home.street) !== tidy(a.street)) return;
   if (d && bad(d.state)) return notUtah();
-  const full = { street: d && d.street || a.street, city: S.home.city || d && d.city || "", zip: S.home.zip || d && d.zip || "" };
+  const full = { street: d && d.street || a.street, city: tidy(S.home.city) !== tidy(a.city) ? S.home.city : d && d.city || a.city || "", zip: S.home.zip || d && d.zip || "" };
   if (d) fillAddress(full);
   if (d && d.at) { S.place = { lat: d.at[1], lng: d.at[0], street: full.street, zip: full.zip }; save(); }
   note(!full.city || !full.zip ? "Please fill in the rest of your address." : "City and ZIP filled in.");
@@ -552,6 +552,8 @@ const loadGoogle = () => { if (googleAsked || googleOff) return; googleAsked = t
 const googleBox = () => document.querySelector("#streetBox gmp-place-autocomplete");
 const dropGoogle = () => { if (googleOff) return; googleOff = true; const g = googleBox(); if (!g) return;
   S.home.street = g.value || ""; save(); g.remove(); $("streetBox").innerHTML = plainStreet(); const el = $("street"); el.focus(); el.setSelectionRange(el.value.length, el.value.length); askList(el); };
+// Google has no city for some addresses, only a neighborhood. Use the ZIP's postal city so it matches the insurer's paperwork.
+const zipCity = async zip => { if (!zip) return ""; try { const c = (await getJSON(GEOCODER + "findAddressCandidates?SingleLine=" + encodeURIComponent(zip) + "&countryCode=USA&category=Postal&outFields=City&f=json&maxLocations=1")).candidates[0]; return c && c.attributes.City || ""; } catch { return ""; } };
 const mountStreet = () => { const box = $("streetBox"); if (!box || !Google || googleOff || googleBox() || document.activeElement === $("street")) return;
   try {
     const g = new Google({ includedRegionCodes: ["us"], includedPrimaryTypes: ["street_address", "premise", "subpremise"], locationBias: UTAH, value: S.home.street || "" });
@@ -561,7 +563,7 @@ const mountStreet = () => { const box = $("streetBox"); if (!box || !Google || g
       const place = x.toPlace(); await place.fetchFields({ fields: ["addressComponents", "location"] });
       const part = (...types) => { for (const t of types) { const c = (place.addressComponents || []).find(c => c.types.includes(t)); if (c) return c.shortText || c.longText; } return ""; };
       const num = part("street_number"), unit = part("subpremise"), road = part("route");
-      return { street: num && road ? `${num} ${road}${unit ? " #" + unit.replace(/^#/, "") : ""}` : "", city: part("locality", "postal_town", "sublocality", "administrative_area_level_3", "neighborhood"), zip: part("postal_code"), state: part("administrative_area_level_1"), at: place.location && [place.location.lng(), place.location.lat()] };
+      return { street: num && road ? `${num} ${road}${unit ? " #" + unit.replace(/^#/, "") : ""}` : "", city: part("locality", "postal_town") || await zipCity(part("postal_code")) || part("sublocality", "administrative_area_level_3", "neighborhood"), zip: part("postal_code"), state: part("administrative_area_level_1"), at: place.location && [place.location.lng(), place.location.lat()] };
     }));
     box.replaceChildren(g);
   } catch { dropGoogle(); } };
