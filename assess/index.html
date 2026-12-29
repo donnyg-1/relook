@@ -153,6 +153,9 @@ main{flex:1;padding:18px 20px 24px;display:grid;gap:18px;align-content:start}
 .f gmp-place-autocomplete{display:block;width:100%;border:1.5px solid var(--edge);border-radius:12px;background:#fff;color:var(--ink);color-scheme:light;font:17px Inter,system-ui,sans-serif}
 gmp-place-autocomplete::part(prediction-item){min-height:60px;padding:12px 16px;line-height:1.35}
 gmp-place-autocomplete::part(prediction-item-main-text){font-size:17px}gmp-place-autocomplete::part(prediction-item-secondary-text){font-size:15px}
+.fin{border:1.5px solid #1B6B3A;border-radius:12px;overflow:hidden;background:#fff}.fin>p{padding:8px 12px}.fin .hd{background:#E6F1EA;color:#14522C;font-weight:600}
+.ba{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:start}.ba figure{margin:0}.ba figcaption{font-size:14px;padding-top:4px}.ba>figure>img{display:block;width:100%;height:150px;object-fit:cover;object-position:50% 100%;border-radius:12px}
+.ba .none{display:grid;place-items:center;text-align:center;height:150px;padding:10px;border-radius:12px;background:#ECEBE6;color:var(--mut);font-size:14px}.ba .slot{grid-template-rows:auto auto}.ba .slot img,.ba .slot .plus{height:150px}
 .sug{list-style:none;margin:0;padding:0;border:1.5px solid var(--edge);border-radius:12px;background:#fff;overflow-y:auto;overscroll-behavior:contain}
 .sug li{min-height:60px;padding:10px 14px;display:grid;align-content:center;cursor:pointer;font-weight:600;font-size:17px;line-height:1.3}.sug li+li{border-top:1px solid var(--line)}
 .sug li span{font-weight:400;font-size:15px;color:var(--mut)}.sug li[aria-selected=true],.sug li:active{background:var(--soft)}
@@ -221,6 +224,7 @@ svg.ic .r{stroke:var(--red)}svg.ic .rf{stroke:var(--red);fill:var(--soft)}svg.ic
   .ph strong{font:700 24pt/1 "Space Grotesk",sans-serif}
   .sum,.fd,.note,.pics figure,.lt{break-inside:avoid}h2{break-after:avoid}
   .tl{break-after:avoid;break-inside:avoid}
+  .rep>h2,.rep>h3{break-after:avoid}
   .rep{display:block}.rep>*+*{margin-top:14px}.tag{display:inline-block}
   .fd{display:flex;align-items:flex-start}.fd .fp{flex:none;width:2.3in}.fd .fp img,.fd .fp.one img{height:auto;max-height:2.6in;object-fit:contain;object-position:0 0}.fp figcaption{font-size:8pt;padding:2px 8px 4px}.fd .tx{flex:1;align-content:start;padding:12px 16px}
   .pics{grid-template-columns:1fr 1fr 1fr}.pics img{height:auto;max-height:2.6in;object-fit:contain;object-position:0 0;border-radius:0}
@@ -241,6 +245,8 @@ svg.ic .r{stroke:var(--red)}svg.ic .rf{stroke:var(--red);fill:var(--soft)}svg.ic
   #proof .st{font-weight:700}#proof .st.need{color:#B5000C}#proof .st.good{color:#1B6B3A}
   #proof td.af{border:1.5px dashed #8A8D93;color:var(--mut);font-size:8pt}
   #proof tfoot td{padding-top:10px;font-size:8pt;color:var(--mut)}
+  #proof .wide td.af{border-style:solid;border-width:1px;border-color:#B9B6AE;color:var(--ink)}
+  .fin{break-inside:avoid;margin-top:8px}.fin .fp{width:auto!important}.fin .fp img,.fin .fp.one img{height:auto;width:auto;max-width:100%;max-height:2.6in;object-fit:contain}
   .pf{margin-top:18px;border-top:1px solid var(--line);padding-top:10px;font-size:10pt}
 }
 </style>
@@ -304,7 +310,7 @@ const at = n => SCREENS.findIndex(s => s.n === n);
 
 /* ---------- saved progress ---------- */
 const KEY = "relook-assess", PKEY = "relook-assess-photo-";
-const fresh = () => ({ place: null, i: 0, home: {}, zone: null, answers: {}, extras: null, installs: [], meta: {}, none: {}, loc: "", contact: {}, agent: "", agency: "", submitted: false, share: false, shareLetter: false, report: null });
+const fresh = () => ({ place: null, work: {}, i: 0, home: {}, zone: null, answers: {}, extras: null, installs: [], meta: {}, none: {}, loc: "", contact: {}, agent: "", agency: "", submitted: false, share: false, shareLetter: false, report: null });
 let S = fresh(), photos = {};
 // Opened from a shared report link (/assess/#r=...): show that report and leave this phone's own answers alone.
 const VIEWING = (/^#r=([\w-]+)$/.exec(location.hash) || [])[1];
@@ -355,7 +361,8 @@ const locate = () => {
 };
 const meters = (aLat, aLng, bLat, bLng) => { const R = Math.PI / 180, h = Math.sin((bLat - aLat) * R / 2) ** 2 + Math.cos(aLat * R) * Math.cos(bLat * R) * Math.sin((bLng - aLng) * R / 2) ** 2; return 12742000 * Math.asin(Math.sqrt(h)); };
 const LOC = { ok: "Location verified", far: "Location doesn't match address", none: "Location not shared", unchecked: "Location couldn't be checked" };
-const locOf = id => { const m = S.meta[id], home = (zoneNow() || {}).at;
+const locOf = id => locKey(S.meta[id]);
+const locKey = m => { const home = (zoneNow() || {}).at;
   if (!m) return "unchecked";
   if (m.loc) return m.loc; // shared report: worked out on the homeowner's phone
   if (m.denied) return "none";
@@ -365,8 +372,10 @@ const locOf = id => { const m = S.meta[id], home = (zoneNow() || {}).at;
   if (d - m.acc > max) return "far";
   return d <= max && m.acc <= max ? "ok" : "unchecked"; // too rough a fix to say either way
 };
-const locTag = id => { const k = locOf(id); return `<span class="loc ${k}">${LOC[k]}</span>`; };
-const stampTime = t => new Date(t).toLocaleString("en-US", { month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" });
+const locText = k => `<span class="loc ${k}">${LOC[k]}</span>`, locTag = id => locText(locOf(id));
+// Always Utah time, so the text next to a photo matches its stamp wherever the report is opened
+const TZ = "America/Denver";
+const stampTime = t => new Date(t).toLocaleString("en-US", { timeZone: TZ, month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" });
 /* The stamp is a solid bar, so it can be redrawn in place if the address is corrected later. */
 const stamp = m => (x, w, h) => {
   const u = Math.min(w, h * 1.15), bar = Math.round(u * 0.158), pad = u * 0.022, y = h - bar;
@@ -374,7 +383,7 @@ const stamp = m => (x, w, h) => {
     do { x.font = `600 ${f}px system-ui, -apple-system, Arial, sans-serif`; f *= 0.95; } while (x.measureText(t).width > room && f > 4);
     x.textAlign = right ? "right" : "left"; x.fillText(t, right ? w - pad : pad, y + pad * 0.55 + (n + 0.5) * u * 0.045); };
   x.fillStyle = "#161616"; x.fillRect(0, y - 1, w, bar + 1); x.fillStyle = "#fff"; x.textBaseline = "middle";
-  line(m.address, 0); line(stampTime(m.at), 1); line("Relook self-check", 1, true);
+  line(m.address, 0); line(stampTime(m.at), 1); line(m.label || "Relook self-check", 1, true);
   line(m.lat != null ? `GPS ${m.lat.toFixed(6)}, ${m.lng.toFixed(6)} (within ${m.acc} m)` : m.denied ? LOC.none : "Location not available", 2);
 };
 const busy = {};
@@ -559,25 +568,36 @@ const mountStreet = () => { const box = $("streetBox"); if (!box || !Google || g
 
 /* ---------- report rules ---------- */
 const priceOf = id => { const f = RELOOK.findings[id], p = S.prices && S.prices[id]; return p ? { ...f, low: p[0], high: p[1] } : f; };
+// Finished work is only shown once Relook marks the area completed
+const doneWork = area => { const w = S.work[area]; return w && w.done ? w : null; };
+const newPics = {}; // after photos taken on this phone, by name
+const afterSrc = k => newPics[k] ? newPics[k].pic : `/api/reports/${VIEWING}/after/${k}`;
+const afterKeys = w => Object.keys(w.photos).sort((a, b) => photoIds.indexOf(a) - photoIds.indexOf(b));
+const slotName = k => { const p = areaOf(k); return p ? labelOf(p, k) || (keysOf(p).length > 1 ? "Photo " + (keysOf(p).indexOf(k) + 1) : "") : ""; };
+const finished = area => { const w = doneWork(area); if (!w) return ""; const keys = afterKeys(w);
+  return `<div class="fin"><p class="hd">Work completed by Relook, ${longDate(w.doneAt)}</p>${w.note ? `<p>${esc(w.note)}</p>` : ""}<div class="fp${keys.length === 1 ? " one" : ""}">${keys.map(k => `<figure><img src="${esc(afterSrc(k))}" alt="After: ${esc(photoName(k))}"><figcaption>After${slotName(k) ? ", " + esc(slotName(k)) : ""}: ${locText(w.photos[k].loc)}</figcaption></figure>`).join("")}</div></div>`; };
 const buildReport = () => {
   const found = {};
   // Every photo step with what was reported and photographed. The proof pack has one row for each.
   const areas = P.map(p => { const a = S.answers[p.id] || {}, none = !!S.none[p.id], keys = none ? [] : taken(p), flags = none ? [] : p.questions.filter(q => a[q.id] === q.flagIf);
-    flags.forEach(q => { const f = found[q.finding] ||= { ...priceOf(q.finding), id: q.finding, seen: [], photos: [] }; f.seen.push(q.seen); f.photos = [...new Set([...f.photos, ...keys])]; });
+    flags.forEach(q => { const f = found[q.finding] ||= { ...priceOf(q.finding), id: q.finding, seen: [], photos: [] }; f.seen.push(q.seen); f.photos = [...new Set([...f.photos, ...keys])]; f.areas = [...new Set([...(f.areas || []), p.id])]; });
     const open = !none && p.questions.some(q => !a[q.id]), short = !none && keys.length < needed(p);
     const gap = !short && !open ? "" : !keys.length ? "Not photographed" : short ? `${keys.length} of ${needed(p)} photos taken` : "Question not answered";
-    return { p, a, none, keys, gap, status: flags.length ? "Needs work" : !gap ? "OK" : keys.length ? "Incomplete" : "Not photographed" }; });
+    const work = doneWork(p.id);
+    return { p, a, none, keys, work, gap: work ? "" : gap, flagged: flags.length > 0, status: work ? "Work completed" : flags.length ? "Needs work" : !gap ? "OK" : keys.length ? "Incomplete" : "Not photographed" }; });
   const order = ["High", "Medium", "Low"], sum = l => [l.reduce((t, f) => t + f.low, 0), l.reduce((t, f) => t + f.high, 0)];
   const list = Object.values(found).sort((a, b) => order.indexOf(a.priority) - order.indexOf(b.priority));
   const groups = [...new Set([...RELOOK.timelines, ...list.map(f => f.timeline)])].map(name => { const l = list.filter(f => f.timeline === name); return { name, list: l, total: range(...sum(l)) }; }).filter(g => g.list.length);
   const used = list.flatMap(f => f.photos);
-  return { list, groups, areas, gaps: areas.filter(x => x.gap), counts: order.map(o => [o, list.filter(f => f.priority === o).length]), total: list.length ? range(...sum(list)) : "None",
+  return { list, groups, areas, worked: areas.filter(x => x.work), extraWork: areas.filter(x => x.work && !x.flagged), gaps: areas.filter(x => x.gap), counts: order.map(o => [o, list.filter(f => f.priority === o).length]), total: list.length ? range(...sum(list)) : "None",
     // extras is null when the homeowner skipped that screen
     discounts: S.extras && { have: RELOOK.discounts.filter(d => S.extras.includes(d.id)), ask: RELOOK.discounts.filter(d => !S.extras.includes(d.id)) },
     others: areas.flatMap(x => x.keys.filter(id => !used.includes(id))) };
 };
 const photoName = id => { const p = areaOf(id), l = labelOf(p, id); return p.title + (l ? ": " + l : ""); };
 const figure = id => { const l = labelOf(areaOf(id), id); return `<figure><img src="${esc(photos[id])}" alt="${esc(photoName(id))}"><figcaption>${l ? esc(l) + ": " : ""}${locTag(id)}</figcaption></figure>`; };
+// "Relook completed work in 2 of 5 areas that needed it."
+const workLine = r => { const need = r.areas.filter(x => x.flagged), n = need.filter(x => x.work).length; return n ? `Relook completed work in ${n} of ${need.length} ${need.length === 1 ? "area" : "areas"} that needed it.` : "Relook completed extra work at this home."; };
 const NOTE = "This is a preliminary self-check, not an official inspection. A Relook assessment confirms everything in person.";
 // Things the homeowner asked us to install: only ones we offer and they don't already have.
 const wanted = r => r.discounts ? r.discounts.ask.filter(d => d.install && S.installs.includes(d.id)) : [];
@@ -588,18 +608,19 @@ const reportHTML = (r, live) => `<div class="rep">
   <p class="note small">${NOTE} Findings are based on your yes/no answers.</p>
   <section class="sum">${badge(zoneNow())}
     <div><p style="margin-bottom:8px"><strong>${r.list.length} ${r.list.length === 1 ? "finding" : "findings"}</strong></p><div class="cnt">${r.counts.map(([p, n]) => `<div class="${n ? p : ""}"><b>${n}</b>${p}</div>`).join("")}</div></div>
-    <p class="tot"><span class="mut">Total estimated range</span><b>${r.total}</b></p></section>
+    <p class="tot"><span class="mut">${r.worked.length ? "Total estimated range before work" : "Total estimated range"}</span><b>${r.total}</b></p>${r.worked.length ? `<p class="loc ok"><strong>${workLine(r)}</strong></p>` : ""}</section>
   ${r.list.length ? r.groups.map(g => `<div class="tl"><h2>${esc(g.name)}</h2><span>Subtotal: ${g.total}</span></div>` + g.list.map(f => `<article class="fd">${f.photos.length ? `<div class="fp${f.photos.length === 1 ? " one" : ""}">${f.photos.map(figure).join("")}</div>` : ""}<div class="tx">
     <span class="pr ${f.priority}">${f.priority} priority</span><h3>${esc(f.title)}</h3><p class="mut small">You reported: ${esc(f.seen.join("; "))}.${f.photos.length ? "" : " Not photographed."}</p>
-    <p><strong>Why insurers care:</strong> ${esc(f.why)}</p>${f.fix ? `<p><strong>Typical fix:</strong> ${esc(f.fix)}</p>` : ""}<p class="price">Estimate: ${range(f.low, f.high)}</p></div></article>`).join("")).join("")
+    <p><strong>Why insurers care:</strong> ${esc(f.why)}</p>${f.fix ? `<p><strong>Typical fix:</strong> ${esc(f.fix)}</p>` : ""}<p class="price">Estimate: ${range(f.low, f.high)}</p>${f.areas.map(finished).join("")}</div></article>`).join("")).join("")
     : `<p>${r.gaps.length === P.length ? "You haven't finished any checks yet, so there's nothing to report. Go back any time to add them." : "Nothing was flagged in the checks you answered."}</p>`}
+  ${r.extraWork.length ? `<h2>Other finished work</h2>${r.extraWork.map(x => `<h3>${esc(x.p.title)}</h3>${finished(x.p.id)}`).join("")}` : ""}
   ${r.gaps.length ? `<section class="box note"><h3>Areas to finish</h3><ul>${r.gaps.map(x => `<li>${esc(x.p.title)}: ${x.gap}</li>`).join("")}</ul></section>` : ""}
   ${r.discounts ? `<section class="box note"><h2>Insurance discounts to ask about</h2><p class="mut small">Each insurer sets its own discounts and some don't offer these. Ask your agent what you qualify for.</p>
     ${r.discounts.have.length ? `<h3>You already have</h3><ul class="dis">${r.discounts.have.map(d => `<li><strong>${esc(d.title)}.</strong> Make sure you're getting credit. Send your agent ${esc(d.proof)}.</li>`).join("")}</ul>` : ""}
     ${r.discounts.ask.length ? `<h3>Worth asking about before you buy</h3><ul class="dis">${r.discounts.ask.map(d => `<li><strong>${esc(d.title)}.</strong> ${esc(d.why)}${live && d.install ? `<label class="ck" style="margin:8px 0 4px -20px;padding:12px 14px"><input type="checkbox" data-w="${d.id}"${S.installs.includes(d.id) ? " checked" : ""}><span style="align-self:center"><b style="font-weight:600">Ask Relook to install this</b><span class="mut small">${installPrice(d)}</span></span></label>` : ""}</li>`).join("")}</ul>` : ""}</section>` : ""}
   ${r.others.length ? `<h2>Other photos</h2><div class="pics">${r.others.map(id => `<figure><img src="${esc(photos[id])}" alt="${esc(photoName(id))}"><figcaption>${esc(photoName(id))}<br>${locTag(id)}</figcaption></figure>`).join("")}</div>` : ""}
 </div>`;
-const longDate = d => new Date(d).toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" });
+const longDate = d => new Date(d).toLocaleDateString("en-US", { timeZone: TZ, year: "numeric", month: "long", day: "numeric" });
 const today = () => longDate(S.created || Date.now());
 // Filled in ahead of time so the photos are ready when the print window opens.
 const fillPrint = () => { const h = S.home; $("print").innerHTML = `<div class="ph"><div><strong>Relook</strong><p>Home wildfire self-check</p></div><p style="text-align:right">${today()}<br>801-362-4928</p></div>
@@ -608,19 +629,21 @@ const fillPrint = () => { const h = S.home; $("print").innerHTML = `<div class="
   <p class="pf">Relook · 801-362-4928 · donavan@relookrisk.com · relookrisk.com</p>`; };
 /* ---------- proof pack for the agent and underwriter ---------- */
 const fillProof = () => { const h = S.home, r = buildReport(), row = (t, v) => v ? `<dt>${t}</dt><dd>${esc(v)}</dd>` : "";
-  const zone = (zoneNow() || {}).status, tone = { "Needs work": "need", OK: "good" };
+  const zone = (zoneNow() || {}).status, tone = { "Needs work": "need", OK: "good", "Work completed": "good" }, wide = r.worked.length > 0;
+  const last = r.worked.map(x => x.work.doneAt).sort().at(-1);
   $("proof").innerHTML = `<div class="pt"><div><strong>Relook</strong><h1>Wildfire self-assessment proof pack</h1></div>
-    <dl>${row("Homeowner", (S.contact.name || "").trim())}${row("Address", fullAddress())}${row("Insurer", h.insurer)}${row("Date", today())}${row("Referred by", referredBy())}</dl></div>
+    <dl>${row("Homeowner", (S.contact.name || "").trim())}${row("Address", fullAddress())}${row("Insurer", h.insurer)}${row("Date", today())}${row("Referred by", referredBy())}${row("Latest work", last && longDate(last))}</dl></div>
     <p class="badge${zone === "in" ? " in" : ""}">${{ in: "This home is inside Utah's high-risk wildfire zone", out: "This home is outside Utah's high-risk wildfire zone" }[zone] || "Utah's wildfire zone map was not checked for this address"}</p>
-    <table><colgroup><col style="width:12%"><col style="width:28%"><col style="width:16%"><col style="width:16%"><col style="width:15%"><col style="width:13%"></colgroup>
-    <thead><tr><th>Area</th><th>Photo</th><th>Location</th><th>Homeowner reported</th><th>Status</th><th>After</th></tr></thead>
+    ${wide ? `<p style="margin-bottom:10px"><strong>${workLine(r)}</strong></p>` : ""}
+    <table${wide ? ' class="wide"' : ""}><colgroup>${(wide ? [13, 22, 14, 14, 14, 23] : [12, 28, 16, 16, 15, 13]).map(w => `<col style="width:${w}%">`).join("")}</colgroup>
+    <thead><tr><th>Area</th><th>${wide ? "Before" : "Photo"}</th><th>Location</th><th>Homeowner reported</th><th>Status</th><th>After</th></tr></thead>
     <tfoot><tr><td colspan="6">Preliminary self-assessment, not an official inspection. Relook confirms all items in person. Contact: Donavan Strom, 801-362-4928, donavan@relookrisk.com, relookrisk.com</td></tr></tfoot>
-    <tbody>${r.areas.map(({ p, a, none, keys, gap, status }) => `<tr><td><strong>${esc(p.title)}</strong></td>
+    <tbody>${r.areas.map(({ p, a, none, keys, gap, status, work }) => `<tr><td><strong>${esc(p.title)}</strong></td>
       <td>${keys.length ? `<div class="im${keys.length === 1 ? " one" : ""}">${keys.map((id, i) => `<figure><img src="${esc(photos[id])}" alt="${esc(photoName(id))}">${keys.length > 1 ? esc(labelOf(p, id) || "Photo " + (i + 1)) : ""}</figure>`).join("")}</div>` : none ? "None needed" : "Not photographed"}</td>
       <td>${keys.map((id, i) => `<p>${keys.length > 1 ? `<strong>${esc(labelOf(p, id) || "Photo " + (i + 1))}:</strong> ` : ""}${locTag(id)}${S.meta[id] ? `<br>${stampTime(S.meta[id].at)}` : ""}</p>`).join("") || "No photo"}</td>
       <td>${none ? `<p>${esc(p.none)}</p>` : p.questions.map(q => `<p>${esc(q.ask)} <strong>${{ yes: "Yes", no: "No" }[a[q.id]] || "Not answered"}</strong></p>`).join("")}</td>
-      <td><p class="st ${tone[status] || ""}">${status}</p>${gap && gap !== status ? `<p>${gap}</p>` : ""}</td>
-      <td class="af">After photos added when work is completed</td></tr>`).join("")}</tbody></table>`; };
+      <td><p class="st ${tone[status] || ""}">${status}</p>${gap && gap !== status ? `<p>${gap}</p>` : ""}${work ? `<p>${longDate(work.doneAt)}</p><p>By Relook</p>` : ""}</td>
+      ${work ? `<td class="af"><div class="im${afterKeys(work).length === 1 ? " one" : ""}">${afterKeys(work).map(k => `<figure><img src="${esc(afterSrc(k))}" alt="After: ${esc(photoName(k))}">${slotName(k) ? `<strong>${esc(slotName(k))}</strong><br>` : ""}${locText(work.photos[k].loc)}<br>${stampTime(work.photos[k].at)}</figure>`).join("")}</div>${work.note ? `<p>${esc(work.note)}</p>` : ""}</td>` : `<td class="af"${wide ? ' style="color:var(--mut)"' : ""}>After photos added when work is completed</td>`}</tr>`).join("")}</tbody></table>`; };
 const fillPrints = () => { fillPrint(); fillProof(); };
 const printDoc = kind => { document.body.dataset.print = kind;
   if (window.print) window.print(); else $("printMsg").textContent = "This browser can't save the report. Open this page in Safari or Chrome."; };
@@ -639,7 +662,9 @@ const shareIds = () => photoIds.filter(id => photos[id] && (id !== "letter" || S
 const createReport = async () => {
   const z = zoneNow(), body = { home: S.home, zone: z && z.status, answers: S.answers, extras: S.extras, photos: shareIds(), none: Object.keys(S.none).filter(k => S.none[k]), info: Object.fromEntries(shareIds().filter(id => S.meta[id]).map(id => [id, { at: S.meta[id].at, loc: locOf(id) }])), prices: Object.fromEntries(buildReport().list.map(f => [f.id, [f.low, f.high]])) };
   if (S.report) { body.id = S.report.id; body.key = S.report.key; }
-  const j = await api("", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  const post = () => api("", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  // 409: Relook already added finished work to the old report, so that one stays as it is and this becomes a new one.
+  const j = await post().catch(e => { if (e.status !== 409) throw e; delete body.id; delete body.key; return post(); });
   const same = S.report && S.report.id === j.id;
   S.report = { ...j, ids: body.photos, sent: same ? Object.fromEntries(body.photos.filter(id => S.report.sent[id]).map(id => [id, 1])) : {} }; save();
 };
@@ -652,7 +677,7 @@ const shareHTML = () => { const R = S.report, total = R.ids.length, left = waiti
     ${left && !sending ? `<button type="button" class="btn full" data-do="resend">Send the rest</button>` : ""}
     <a class="lnk" href="${esc(reportLink())}" target="_blank" rel="noopener">${esc(reportLink())}</a>
     <button type="button" class="btn full" data-do="share">Share link</button><p id="shareMsg" role="status" class="small"></p>
-    <p class="mut small">Anyone with this link can see your address, report and photos. It stops working on ${longDate(R.expires)}.</p>
+    <p class="mut small">Anyone with this link can see your address, report and photos. It stops working on ${longDate(R.expires)}, or one year after Relook adds photos of finished work.</p>
     <button type="button" class="link" data-do="unshare">Delete my report and photos from Relook</button>`; };
 const drawShare = () => { const el = $("shareBox"); if (el && S.report) el.innerHTML = shareHTML(); };
 const sendPhotos = async () => {
@@ -667,6 +692,55 @@ const sendPhotos = async () => {
   }
   sending = false; drawShare();
 };
+
+/* ---------- finished work: Relook's own screen, opened from a shared report with the passcode ---------- */
+const PASS = "relook-passcode";
+let pass = "", workBusy = {}, workFail = {}, workSaves = Promise.resolve(), workError = {};
+try { pass = localStorage.getItem(PASS) || ""; } catch {}
+const passHeader = () => ({ "X-Relook-Passcode": encodeURIComponent(pass) });
+const workOf = a => S.work[a] ||= { done: false, note: "", photos: {}, doneAt: null };
+const openReport = async () => { const at = "/" + VIEWING; if (!pass) return api(at);
+  // A passcode that was changed since is forgotten, and the report opens as it does for everyone
+  try { return await api(at, { headers: passHeader() }); } catch (e) { if (e.status !== 403 && e.status !== 503) throw e; forgetPass(); return api(at); } };
+const forgetPass = () => { pass = ""; try { localStorage.removeItem(PASS); } catch {} };
+const setPage = html => { $("main").innerHTML = html; scrollTo(0, 0); const h = document.querySelector("#main h1"); if (h) h.focus({ preventScroll: true }); };
+const showReport = () => { setPage(VIEW.shared()); fillPrints(); };
+const signIn = async () => { const el = $("pass"), b = $("passGo"); if (!el || b.disabled) return; pass = el.value.trim(); if (!pass) return fail("Please type the passcode.", "pass");
+  b.disabled = true; b.textContent = "Checking…";
+  try { const d = await api("/" + VIEWING, { headers: passHeader() }); S.work = d.work; S.team = true; try { localStorage.setItem(PASS, pass); } catch {} openWork(); }
+  catch (e) { pass = ""; b.disabled = false; b.textContent = "Continue"; fail(e.status === 403 ? "That passcode isn't right." : e.status === 503 ? "The passcode isn't set up yet. Add RELOOK_PASSCODE in Netlify (12 characters or more) and redeploy." : e.status === 429 ? "Too many tries. Please wait a minute." : "We couldn't check the passcode. Please check your connection and try again.", "pass"); } };
+const openWork = () => { setPage(VIEW.work());
+  // Shared reports don't store the home's coordinates, so look them up to check the after photos against
+  if (S.zone && !S.zone.at || !S.zone) geocode(fullAddress()).then(c => { if (c) S.zone = { ...(S.zone || {}), address: fullAddress(), at: c.at }; }).catch(() => {}); };
+// One save at a time, always with the latest state. change() runs when its turn comes, so an earlier save can't undo it.
+const saveWork = (a, change) => workSaves = workSaves.then(async () => { const w = workOf(a), before = { ...w, photos: { ...w.photos } }; if (change) change(w);
+  try { const j = await api(`/${VIEWING}/work/${a}`, { method: "PUT", headers: { ...passHeader(), "Content-Type": "application/json" }, body: JSON.stringify(w) }); w.done = j.done; w.doneAt = j.doneAt; delete workError[a]; $("foot").textContent = `This is a private link. It stops working on ${longDate(Date.now() + 365 * 86400000)}.`; return true; }
+  catch (e) { if (change) { w.done = before.done; w.photos = before.photos; } workError[a] = e.status === 403 ? "The passcode was changed. Sign out and sign in again." : e.status === 404 ? "This report was deleted." : "Not saved. Please check your connection and try again."; return false; } });
+const sendAfter = async k => { const a = areaOf(k).id, n = newPics[k]; workBusy[k] = true; delete workFail[k]; drawArea(a);
+  try { await api(`/${VIEWING}/after/${k}`, { method: "PUT", headers: { ...passHeader(), "Content-Type": "image/jpeg" }, body: await (await fetch(n.pic)).blob() }, 60000);
+    const loc = locKey(n.meta); if (!await saveWork(a, w => { w.photos[k] = { at: n.meta.at, loc }; })) throw 0; } catch { workFail[k] = true; }
+  delete workBusy[k]; drawArea(a); };
+const addAfter = async (k, file) => { const a = areaOf(k).id, now = Date.now(), url = URL.createObjectURL(file); workBusy[k] = true; drawArea(a);
+  try { const at = Math.min(file.lastModified || now, now), meta = { at, old: now - at > 600000, ...(await locate()), address: fullAddress(), label: "Relook after photo" };
+    newPics[k] = { pic: await toJpeg(url, 1024, 0.7, stamp(meta)), meta }; } catch { delete workBusy[k]; workError[a] = "That photo didn't work. Please try again."; return drawArea(a); } finally { URL.revokeObjectURL(url); }
+  delete workError[a]; await sendAfter(k); };
+const removeAfter = async k => { const a = areaOf(k).id, kept = workOf(a).photos[k];
+  if (kept && !await saveWork(a, w => { delete w.photos[k]; if (!Object.keys(w.photos).length) w.done = false; })) return drawArea(a);
+  delete newPics[k]; delete workFail[k]; drawArea(a); if (kept) api(`/${VIEWING}/after/${k}`, { method: "DELETE", headers: passHeader() }).catch(() => {}); };
+const setDone = async (a, done) => { await saveWork(a, w => { w.done = done; }); drawArea(a); };
+addEventListener("beforeunload", e => { if (Object.keys(workBusy).length || Object.keys(workFail).length) e.preventDefault(); });
+const areaCard = x => { const p = x.p, w = workOf(p.id), all = keysOf(p), has = k => w.photos[k] || newPics[k], open = all.find(k => !photos[k] && !has(k));
+  const keys = p.slots ? all : all.filter(k => photos[k] || has(k) || k === open).slice(0, 6), pending = keys.some(k => workBusy[k] || workFail[k]), n = Object.keys(w.photos).length;
+  return `<h2>${esc(p.title)}</h2><p>${w.done ? `<strong class="loc ok">Work completed, ${longDate(w.doneAt || Date.now())}</strong>` : x.flagged ? `<strong class="loc far">Needs work</strong>` : `<span class="mut">Not flagged</span>`}</p>
+    <p class="mut small">${x.none ? esc(p.none) + "." : p.questions.map(q => `${esc(q.ask)} ${{ yes: "Yes", no: "No" }[x.a[q.id]] || "Not answered"}.`).join(" ")}</p>
+    ${keys.map(k => { const name = slotName(k), src = has(k) ? afterSrc(k) : ""; return `<div class="ba"><figure>${photos[k] ? `<img src="${esc(photos[k])}" alt="Before: ${esc(photoName(k))}">` : `<div class="none">No before photo</div>`}<figcaption>Before${name ? ", " + esc(name) : ""}</figcaption></figure>
+      <div><div class="slot${src ? " has" : ""}">${src ? `<img src="${esc(src)}" alt="After: ${esc(photoName(k))}">` : `<div class="plus" aria-hidden="true">${workBusy[k] ? `<span class="spin"></span>` : "+"}</div>`}<p class="cap">After${name ? ", " + esc(name) : ""}<span>${workBusy[k] ? "Sending…" : workFail[k] ? `<span class="err">Not sent</span>` : src ? locText(w.photos[k].loc) : `<span class="mut">Take photo</span>`}</span></p>
+      ${workBusy[k] ? "" : `<div class="pick"><input type="file" accept="image/*" capture="environment" data-after="${k}" aria-label="${src ? "Retake" : "Take"} after photo: ${esc(photoName(k))}"></div>${src ? `<button type="button" class="rm" data-do="after-remove" data-id="${k}" aria-label="Remove after photo: ${esc(photoName(k))}">Remove</button>` : ""}`}</div>${workFail[k] ? `<button type="button" class="btn full" style="margin-top:8px" data-do="after-send" data-id="${k}">Try again</button>` : ""}</div></div>`; }).join("")}
+    <label class="f">What was done? (optional)<textarea rows="2" maxlength="300" data-note="${p.id}" placeholder="Replaced mulch with gravel, 5 ft on all sides">${esc(w.note)}</textarea></label>
+    ${workError[p.id] ? `<p class="err" role="alert">${esc(workError[p.id])}</p>` : ""}
+    ${w.done ? `<button type="button" class="btn full" data-do="work-undo" data-id="${p.id}">Undo "completed"</button>` : `<button type="button" class="btn pri full" data-do="work-done" data-id="${p.id}"${!n || pending ? " disabled" : ""}>Mark work completed</button>${n ? "" : `<p class="mut small">Add at least one after photo first.</p>`}`}`; };
+const drawArea = a => { const el = document.querySelector(`[data-area="${a}"]`); if (el) el.innerHTML = areaCard(buildReport().areas.find(x => x.p.id === a)); if ($("workCount")) $("workCount").textContent = workCount(); };
+const workCount = () => { const n = buildReport().areas.filter(x => x.flagged), d = n.filter(x => x.work).length; return `${d} of ${n.length} areas that need work are completed.`; };
 
 /* ---------- screen content ---------- */
 const field = (group, name, label, attrs = "") => `<label class="f">${label}<input data-g="${group}" name="${name}" value="${esc(S[group][name])}" ${attrs}></label>`;
@@ -698,7 +772,7 @@ const VIEW = {
     field("contact", "email", "Email", 'type="email" autocomplete="email" inputmode="email" autocapitalize="none"') +
     select("contact", "best_time", "Best time to reach you", ["Any time", "Morning", "Afternoon", "Evening"]) +
     `<label class="f">Notes (optional)<textarea data-g="contact" name="notes" rows="3">${esc(S.contact.notes)}</textarea></label><p hidden><label>Leave empty <input name="bot-field" id="hp" tabindex="-1" autocomplete="off"></label></p>` +
-    (hasPhotos() ? `<label class="ck"><input type="checkbox" data-c="share"${S.share ? " checked" : ""}><span><b>Send my photos to Relook</b><span class="mut small">We'll make a private report link for you, your agent and us. Anyone with the link can see your address, report and photos. We delete it after ${RELOOK.keepDays} days.</span></span></label>` : "") +
+    (hasPhotos() ? `<label class="ck"><input type="checkbox" data-c="share"${S.share ? " checked" : ""}><span><b>Send my photos to Relook</b><span class="mut small">We'll make a private report link for you, your agent and us. Anyone with the link can see your address, report and photos. We delete it after ${RELOOK.keepDays} days, or one year after we add photos of finished work.</span></span></label>` : "") +
     (photos.letter && !onlyLetter() ? `<label class="ck" id="letterRow"${S.share ? "" : " hidden"}><input type="checkbox" data-c="shareLetter"${S.shareLetter ? " checked" : ""}><span><b>Include my insurer's letter</b><span class="mut small">It may show your policy number.</span></span></label>` : "") +
     `<p class="box small"><span>We'll get your contact details, address and report summary.<span id="noShare"${S.share && hasPhotos() ? " hidden" : ""}> Your photos stay on your phone. <strong>Bring these photos up on our call.</strong></span></span></p>` + ERR,
   done: () => H1(`Thanks, ${esc((S.contact.name || "").trim())}. Donavan will reach out within 24 hours.`) +
@@ -706,18 +780,24 @@ const VIEW = {
     <button type="button" class="btn pri full" data-do="print">Download your report</button><button type="button" class="btn full" data-do="proof">Download proof pack for your agent</button><p class="err" id="printMsg" role="alert"></p>
     ${S.report ? `<section class="box" id="shareBox">${shareHTML()}</section>` : `<p class="mut">${S.shareFailed ? "We couldn't create your report link, so your photos weren't sent. " : ""}Keep your photos handy and bring them up on our call.</p>`}
     <button type="button" class="link" data-do="reset">Start over and clear this phone</button>`,
-  shared: () => H1("Home wildfire self-check") + `<p class="mut">${esc(fullAddress())}<br>${today()}<br>Insurer: ${esc(S.home.insurer)} · ${esc(S.home.happened)}</p>` +
+  team: () => H1("Add finished work") + `<p class="mut">For the Relook crew. Homeowners and agents don't need this page.</p>
+    <label class="f">Passcode<input id="pass" name="pass" type="password" autocomplete="off" autocapitalize="none" spellcheck="false"></label>` + ERR + `<button type="submit" class="btn pri full" id="passGo">Continue</button><button type="button" class="btn full" data-do="report">Back to the report</button>`,
+  work: () => { const r = buildReport(), card = x => `<section class="box" data-area="${x.p.id}">${areaCard(x)}</section>`, need = r.areas.filter(x => x.flagged || x.work), rest = r.areas.filter(x => !need.includes(x));
+    return H1("Add finished work") + `<p class="mut">${esc(fullAddress())}</p><p id="workCount" role="status"><strong>${workCount()}</strong></p><p class="small">Match each before photo, then mark the area completed. Homeowners and agents see an area only after you mark it completed. Allow location if your phone asks, so your photos are stamped with it.</p>
+      ${need.map(card).join("")}${rest.length ? `<details><summary style="min-height:48px;padding:12px 0;font-weight:600;cursor:pointer">Other areas (${rest.length})</summary><div style="display:grid;gap:16px">${rest.map(card).join("")}</div></details>` : ""}
+      <button type="button" class="btn pri full" data-do="report">See the report</button><button type="button" class="link" data-do="sign-out">Sign out on this phone</button>`; },
+  shared: () => (S.team ? `<button type="button" class="btn full" data-do="work">Add after photos</button>` : "") + H1("Home wildfire self-check") + `<p class="mut">${esc(fullAddress())}<br>${today()}<br>Insurer: ${esc(S.home.insurer)} · ${esc(S.home.happened)}</p>` +
     (S.missing > 0 ? `<p class="box small">${S.missing} ${S.missing === 1 ? "photo hasn't" : "photos haven't"} arrived yet. Check back soon.</p>` : "") + reportHTML(buildReport()) +
     (photos.letter ? `<h2>Letter from the insurer</h2><img src="${esc(photos.letter)}" alt="Insurer's letter" style="width:100%;border-radius:12px">` : "") +
     `<button type="button" class="btn pri full" data-do="print">Download report</button><button type="button" class="btn full" data-do="proof">Download proof pack</button><p class="err" id="printMsg" role="alert"></p>
-    <p>Questions? Call or text <a href="tel:+18013624928">801-362-4928</a> or email <a href="mailto:donavan@relookrisk.com">donavan@relookrisk.com</a>.</p>`
+    <p>Questions? Call or text <a href="tel:+18013624928">801-362-4928</a> or email <a href="mailto:donavan@relookrisk.com">donavan@relookrisk.com</a>.</p>` + (S.team ? "" : `<button type="button" class="link" data-do="work">Relook crew sign-in</button>`)
 };
 const showShared = async () => {
   $("bar").hidden = $("nav").hidden = $("stepTxt").hidden = true; $("foot").textContent = "This is a private link. Please only share it with people you trust.";
   $("main").innerHTML = `<div class="load"><span class="spin"></span><span>Opening the report…</span></div>`;
   try {
-    const d = await api("/" + VIEWING);
-    S = { ...fresh(), home: d.home, answers: d.answers, extras: d.extras || null, meta: d.info || {}, none: Object.fromEntries((d.none || []).map(k => [k, true])), prices: d.prices, created: d.created, missing: d.expected - d.photos.length };
+    const d = await openReport();
+    S = { ...fresh(), home: d.home, answers: d.answers, extras: d.extras || null, meta: d.info || {}, none: Object.fromEntries((d.none || []).map(k => [k, true])), prices: d.prices, created: d.created, work: d.work || {}, team: d.team, missing: d.expected - d.photos.length };
     if (d.zone) S.zone = { status: d.zone, address: fullAddress() };
     d.photos.forEach(id => { photos[id] = `/api/reports/${VIEWING}/photos/${id}`; });
     $("main").innerHTML = VIEW.shared(); fillPrints();
@@ -796,13 +876,14 @@ const submit = async () => {
   $("err").innerHTML = `That didn't go through. Please try again, or call or text <a href="tel:+18013624928">801-362-4928</a>.`; $("err").hidden = false; $("err").scrollIntoView({ block: "center" });
 };
 
-$("app").addEventListener("submit", e => { e.preventDefault(); const s = SCREENS[S.i];
+$("app").addEventListener("submit", e => { e.preventDefault(); if (VIEWING) return signIn(); const s = SCREENS[S.i];
   if (s.n === "done" || $("next").disabled || (CHECK[s.n] && !CHECK[s.n](s))) return;
   if (s.n === "book") return submit();
   if (s.n === "home") restamp();
   if (s.n === "extras" && !S.extras) { S.extras = []; S.submitted = false; } // looked, and has none of them
   go(s.n === "report" && S.submitted ? at("done") : S.i + 1); });
 $("app").addEventListener("input", e => { const t = e.target;
+  if (t.dataset.note) { workOf(t.dataset.note).note = t.value; return; }
   if (t.dataset.n) { S.none[t.dataset.n] = t.checked; S.submitted = false; save(); show(S.i, false); return; }
   if (t.dataset.w) { S.installs = S.installs.filter(id => id !== t.dataset.w).concat(t.checked ? t.dataset.w : []); S.submitted = false; save(); return; }
   if (t.dataset.x) { S.extras = (S.extras || []).filter(id => id !== t.dataset.x).concat(t.checked ? t.dataset.x : []); S.submitted = false; save(); return; }
@@ -810,12 +891,16 @@ $("app").addEventListener("input", e => { const t = e.target;
   if (t.dataset.g) S[t.dataset.g][t.name] = t.value; else if (t.dataset.q) (S.answers[t.dataset.q] ||= {})[t.name] = t.value; else return;
   if (t.dataset.g !== "contact") S.submitted = false; // changed answers can be sent again
   t.removeAttribute("aria-invalid"); if ($("err")) $("err").hidden = true; save(); });
-$("app").addEventListener("change", e => { const t = e.target; if (t.dataset.file && t.files[0]) addPhoto(t.dataset.file, t.files[0]); });
+$("app").addEventListener("change", e => { const t = e.target; if (t.dataset.after && t.files[0]) return addAfter(t.dataset.after, t.files[0]);
+  if (t.dataset.note) { saveWork(t.dataset.note).then(ok => { if (!ok) drawArea(t.dataset.note); }); return; }
+  if (t.dataset.file && t.files[0]) addPhoto(t.dataset.file, t.files[0]); });
 $("app").addEventListener("click", e => { const b = e.target.closest("[data-do]"); if (!b) return;
   ({ back, skip: () => { if (SCREENS[S.i].n === "extras") { if (S.extras) S.submitted = false; S.extras = null; } go(S.i + 1); }, "fix-address": () => go(at("home")),
     recheck: () => { $("zone").innerHTML = zoneBody(null); runZone(); },
     print: () => printDoc("report"), proof: () => printDoc("proof"), remove: () => removePhoto(b.dataset.id),
     "loc-on": async () => { S.loc = ""; b.disabled = true; b.textContent = "Asking…"; await locate(); drawLoc(); }, "loc-off": () => { S.loc = "off"; save(); drawLoc(); },
+    work: () => S.team ? openWork() : setPage(VIEW.team()), report: showReport, "sign-out": () => { forgetPass(); S.team = false; S.work = Object.fromEntries(Object.entries(S.work).filter(([, w]) => w.done)); showReport(); },
+    "after-send": () => sendAfter(b.dataset.id), "after-remove": () => removeAfter(b.dataset.id), "work-done": () => { b.disabled = true; setDone(b.dataset.id, true); }, "work-undo": () => { b.disabled = true; setDone(b.dataset.id, false); },
     reload: () => location.reload(), resend: sendPhotos,
     share: async () => { const url = reportLink(), say = t => { if ($("shareMsg")) $("shareMsg").textContent = t; };
       if (navigator.share) { try { await navigator.share({ title: "My home wildfire report", url }); return; } catch (e) { if (e.name === "AbortError") return; } }
