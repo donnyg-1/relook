@@ -648,7 +648,7 @@ const wanted = r => r.discounts ? r.discounts.ask.filter(d => d.install && S.ins
 const installPrice = d => d.low && d.high ? `Estimate: ${range(d.low, d.high)}` : "We'll give you a quote.";
 // live: the homeowner's own report screen, where the install boxes can be ticked
 const reportHTML = (r, live) => `<div class="rep">
-  <span class="tag">AI review (preview)</span>
+  <span class="tag">Instant review</span>
   <p class="note small">${NOTE} Findings are based on your yes/no answers.</p>
   <section class="sum">${badge(zoneNow())}
     <div><p style="margin-bottom:8px"><strong>${r.list.length} ${r.list.length === 1 ? "finding" : "findings"}</strong></p><div class="cnt">${r.counts.map(([p, n]) => `<div class="${n ? p : ""}"><b>${n}</b>${p}</div>`).join("")}</div></div>
@@ -822,7 +822,7 @@ const VIEW = {
     <fieldset><legend class="small">I already have</legend><div class="opts">${RELOOK.discounts.map(d => `<label class="ck"><input type="checkbox" data-x="${d.id}"${(S.extras || []).includes(d.id) ? " checked" : ""}><b style="align-self:center;font-weight:500">${esc(d.title)}</b></label>`).join("")}</div></fieldset>`,
   report: () => H1("Your report") + `<p class="mut">${esc(fullAddress())}<br>${today()}</p>` + reportHTML(buildReport(), true) +
     `<div><button type="button" class="btn full" data-do="print">Download report</button><button type="button" class="btn full" style="margin-top:12px" data-do="proof">Download proof pack for your agent</button><p class="mut small" style="margin-top:8px">In the window that opens, choose "Save as PDF" or share it.</p><p class="err" id="printMsg" role="alert"></p></div>`,
-  book: () => H1("Book a free assessment") + `<p class="mut">We'll go over your report with you and answer your questions.</p>` +
+  book: () => H1("Book a free call") + `<p class="mut">We'll go over your report with you and answer your questions.</p>` +
     (endDate() && daysLeft() <= URGENT_DAYS ? `<section class="box"><p><strong>${endLine()}.</strong></p><p>You can still send this, but it's best not to wait for our reply. Call or text us at <a href="tel:+18013624928">801-362-4928</a>.</p></section>` : "") +
     (S.agent ? `<p class="box"><span>Referred by: <strong>${esc(referredBy())}</strong></span></p>` : "") +
     (wanted(buildReport()).length ? `<div class="box"><strong>You asked us to install</strong><ul style="margin:0;padding-left:20px">${wanted(buildReport()).map(d => `<li>${esc(d.title)}</li>`).join("")}</ul><p class="mut small">This is only a request. We'll go over the price with you first.</p></div>` : "") +
@@ -866,7 +866,7 @@ const showShared = async () => {
       : H1("We couldn't open the report") + `<p>Please check your connection and try again.</p><button type="button" class="btn" data-do="reload">Try again</button>`;
   }
 };
-const NEXT = { welcome: "Start", pin: "Yes", report: "Book a free assessment", book: "Send request" };
+const NEXT = { welcome: "Start", pin: "Yes", report: "Book a free call", book: "Send request" };
 
 const show = (i, focus = true) => {
   if (i > at("home") && !S.home.happened) i = 0; // e.g. phone back button after "Start over"
